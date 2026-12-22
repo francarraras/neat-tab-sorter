@@ -52,7 +52,7 @@ flowchart LR
     E -- "No: a tab was opened,<br>closed or dragged" --> A
 ```
 
-Every test run replays thousands of random windows, with pinned tabs, tab groups and split views, against a model of Chrome's own tab-moving rules. It checks that no tab lands in the wrong group, no split view breaks, sorting twice changes nothing, and Undo restores the exact order. Then the real extension is tested in Chromium.
+Every test run replays thousands of random windows, with pinned tabs, tab groups and split views, against a model of Chrome's own tab-moving rules. It checks that no tab lands in the wrong group, no split view breaks, sorting twice changes nothing, and Undo restores the exact order. It also goes through every layout of small windows, opening and closing tabs at every step of a sort. Then the real extension is tested in Chromium.
 
 ## Screenshots
 

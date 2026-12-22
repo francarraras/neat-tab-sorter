@@ -215,6 +215,43 @@ test('150 shuffled tabs: correct, group-safe, fast and undoable', async t => {
     t.diagnostic(`150 tabs: sort ${report.sortMs.toFixed(0)} ms, undo ${report.undoMs.toFixed(0)} ms`);
 });
 
+test('opening or closing tabs mid-sort never puts another tab in the wrong group', async t => {
+    const rounds = await inExtension(async () => {
+        const rounds = [];
+        for (let round = 0; round < 12; round++) {
+            const win = await chrome.windows.create({ url: 'about:blank#0', focused: false });
+            await Promise.all(Array.from({ length: 39 }, (_, i) =>
+                chrome.tabs.create({ windowId: win.id, url: `about:blank#${((i + 1) * 17 + round * 7) % 101}`, active: false })));
+            const ids = (await snapshot(win.id)).map(tab => tab.id);
+            for (let g = 0; g < 5; g++) {
+                const groupId = await chrome.tabs.group({ tabIds: ids.slice(4 + g * 7, 7 + g * 7), createProperties: { windowId: win.id } });
+                await chrome.tabGroups.update(groupId, { title: String((g * 3) % 5) });
+            }
+            const before = await snapshot(win.id);
+            let done = false;
+            const sorting = engine.sortWindow(win.id).finally(() => { done = true; });
+            await new Promise(resolve => setTimeout(resolve, 1 + (round >> 1) * 2));
+            const midSort = !done;
+            const now = await snapshot(win.id);
+            if (round % 2) {
+                await chrome.tabs.remove(now[(round * 5) % now.length].id);
+            } else {
+                const index = now.findLastIndex(tab => tab.groupId !== -1); // open a tab next to a grouped one
+                await chrome.tabs.create({ windowId: win.id, index: index + 1, openerTabId: now[index].id, url: 'about:blank#5', active: false });
+            }
+            await sorting;
+            rounds.push({ midSort, before, after: await snapshot(win.id) });
+            await chrome.windows.remove(win.id);
+        }
+        return rounds;
+    });
+    for (const { before, after } of rounds) {
+        const groupOf = membership(before);
+        for (const tab of after) if (tab.id in groupOf) assert.equal(tab.groupId, groupOf[tab.id], `${tab.url} changed group`);
+    }
+    t.diagnostic(`${rounds.filter(round => round.midSort).length} of ${rounds.length} rounds were interrupted mid-sort`);
+});
+
 test('the toolbar icon shows what a sort did, then clears', async () => {
     const shown = await inExtension(async id => {
         const [active] = await chrome.tabs.query({ active: true, windowId: id });

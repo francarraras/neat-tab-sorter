@@ -61,6 +61,15 @@ export class TabStrip {
         this.tabs.splice(to, 0, ...this.tabs.splice(start, length));
     }
 
+    // chrome.tabs.group({ groupId, tabIds: id }), or chrome.tabs.ungroup(id) when groupId is -1.
+    // The tab goes right after the group it joins or leaves.
+    setGroup(id, groupId) {
+        const [tab] = this.tabs.splice(this.#indexOf(id), 1);
+        const group = groupId === -1 ? tab.groupId : groupId;
+        const last = this.tabs.findLastIndex(other => other.groupId === group);
+        this.tabs.splice(last === -1 ? this.tabs.length : last + 1, 0, { ...tab, groupId });
+    }
+
     #moveWebContentsAt(from, requested) {
         const tab = this.tabs[from];
         const firstUnpinned = this.#firstUnpinned();
