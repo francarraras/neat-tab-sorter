@@ -10,7 +10,10 @@ mock.timers.enable({ apis: ['setTimeout'] });
 const WINDOW_ID = 1;
 const DEFAULT_TITLE = 'Sort tabs';
 const listeners = {};
-const event = name => ({ addListener: listener => (listeners[name] ??= []).push(listener) });
+const event = name => ({
+    addListener: listener => (listeners[name] ??= []).push(listener),
+    removeListener: listener => { listeners[name] = listeners[name].filter(other => other !== listener); },
+});
 const fire = (name, ...args) => listeners[name].forEach(listener => listener(...args));
 
 function storageArea(name) {
@@ -82,6 +85,11 @@ globalThis.chrome = {
     storage: { onChanged: event('storage.onChanged'), sync: storageArea('sync'), session: storageArea('session') },
     windows: { onRemoved: event('windows.onRemoved'), getLastFocused: async () => ({ id: WINDOW_ID }) },
     tabs: {
+        onCreated: event('tabs.onCreated'),
+        onRemoved: event('tabs.onRemoved'),
+        onAttached: event('tabs.onAttached'),
+        onDetached: event('tabs.onDetached'),
+        onUpdated: event('tabs.onUpdated'),
         create: async props => browser.openedTabs.push(props.url),
         query: async ({ windowId, active }) => {
             assert.equal(windowId, WINDOW_ID);

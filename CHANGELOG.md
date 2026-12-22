@@ -4,6 +4,10 @@ All notable changes to Neat Tab Sorter. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening or closing a tab while a sort was running could leave another tab in the wrong tab group, and Undo didn't take it back out. Sorting now stops as soon as the window changes, plans again, and puts back any tab that landed in the wrong group.
+
 ## [1.1.0] - 2026-10-15
 
 ### Added
