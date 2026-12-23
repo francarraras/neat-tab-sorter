@@ -10,6 +10,9 @@ const SORT_BY_HINTS = {
 
 const form = document.getElementById('settings');
 const status = document.getElementById('status');
+const activityActions = document.getElementById('activity-actions');
+const activityResult = document.getElementById('activity-result');
+const sortNow = document.getElementById('sort-now');
 let statusTimer;
 
 function render(settings) {
@@ -21,6 +24,8 @@ function render(settings) {
     const { sortBy } = form.elements;
     document.getElementById('sortBy-hint').textContent = SORT_BY_HINTS[sortBy.value] ?? '';
     document.getElementById('custom-settings').disabled = sortBy.value !== 'custom';
+    activityActions.hidden = !settings.groupByActivity;
+    activityResult.textContent = '';
 }
 
 function showStatus(message) {
@@ -36,6 +41,18 @@ form.addEventListener('change', async ({ target }) => {
         showStatus('Saved');
     } catch (error) {
         showStatus(`Couldn't save: ${error.message}`);
+    }
+});
+
+sortNow.addEventListener('click', async () => {
+    sortNow.disabled = true;
+    activityResult.textContent = 'Sorting…';
+    try {
+        activityResult.textContent = await chrome.runtime.sendMessage('sort-this-window');
+    } catch (error) {
+        activityResult.textContent = `Couldn't sort: ${error.message}`;
+    } finally {
+        sortNow.disabled = false;
     }
 });
 

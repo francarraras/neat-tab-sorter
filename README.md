@@ -46,6 +46,8 @@ Text sorts compare numbers naturally and ignore upper and lower case. Tab groups
 
 ## Activity groups
 
+The checkbox saves your preference without rearranging tabs. Choose **Sort and group this window** in Settings to run it now and see the result, or click Neat in the window you want to sort.
+
 Off by default. Neat looks for clear English title cues and a few specialist sites, not just the same domain. Two or more matches make a new Chrome group. Uncertain pages stay loose. Pinned tabs, split views and existing group members are never pulled into another group.
 
 Later sorts can add a single match to a group Neat created in that window during this browser session. Neat won't take over a handmade group with the same name. Rename, recolor or share a group to manage it yourself. Tabs you take out stay out in that window for the session. **Undo last sort** reverses that sort's additions to groups Neat still manages and restores the previous tab order.

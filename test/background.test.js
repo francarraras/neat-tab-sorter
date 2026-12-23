@@ -79,6 +79,7 @@ globalThis.chrome = {
     },
     runtime: {
         onInstalled: event('runtime.onInstalled'),
+        onMessage: event('runtime.onMessage'),
         OnInstalledReason: { INSTALL: 'install', UPDATE: 'update' },
         getManifest: () => ({ action: { default_title: DEFAULT_TITLE } }),
     },

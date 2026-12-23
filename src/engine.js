@@ -13,7 +13,7 @@ const activityKey = windowId => `activities:${windowId}`;
 /** Sorts a window. Reports tab moves and changes of group membership separately. */
 export async function sortWindow(windowId) {
     const settings = await loadSettings();
-    return rearrange(windowId, {
+    const result = await rearrange(windowId, {
         regroup: settings.groupByActivity && chrome.tabGroups && await activityGrouper(windowId),
         makePlan: async ({ tabs, groups }) => {
             if (settings.sortBy === 'openedAt') await loadOpenTimes(tabs);
@@ -22,6 +22,8 @@ export async function sortWindow(windowId) {
         // Grouping can move tabs too. Never replace its earlier snapshot or save a no-op.
         beforeFirstMove: order => chrome.storage.session.set({ [undoKey(windowId)]: { order } }),
     });
+    result.groupByActivity = settings.groupByActivity;
+    return result;
 }
 
 /**
