@@ -25,8 +25,8 @@
         <h1>User Guide</h1>
         <div class="note">
             <p><strong>Click the Neat Tab Sorter icon, or press <span data-shortcut="_execute_action"></span>, to sort your tabs.</strong>
-                Only the window you're in is sorted, and tabs are only ever moved: nothing is closed, reloaded, ungrouped or unpinned.
-                For a few seconds afterwards, the icon shows how many tabs moved (✓ if none had to); hover it for details.</p>
+                Only the window you're in is sorted. Nothing is closed, reloaded or unpinned.
+                The icon briefly shows how many tabs were grouped, or how many moved if none were grouped (✓ for no change). Hover for details.</p>
             <p><strong>Changed your mind? Right-click the icon and choose <em>Undo last sort</em>.</strong>
                 Each window remembers the order it had before its last sort until you close it or restart your browser.
                 You can also give undo a keyboard shortcut (currently <span data-shortcut="undo-sort"></span>) on the <a href="#" data-open-shortcuts>shortcuts page</a>.</p>
@@ -42,6 +42,12 @@
             <li>Turn off <em>Sort tab groups by name</em> to keep your groups in their current order.</li>
             <li>Turn off <em>Sort tabs inside tab groups</em> to leave the tabs in your groups exactly where they are and only sort your ungrouped tabs.</li>
         </ul>
+
+        <h3>Group tabs by activity</h3>
+        <p>Turn this on in <a href="options.html">Settings</a> to create Chrome groups when you sort. For example, flights and hotels on different sites can go together in <strong>Travel</strong>. Neat also looks for <strong>Shopping</strong> (such as product comparisons and reviews) and <strong>Development</strong> (such as pull requests and API documentation).</p>
+        <p>Neat looks for clear English phrases in titles and recognizes a few specialist sites. A new group needs at least two matches. Unclear pages stay loose. Pinned tabs, split views and tabs already in groups never get picked up.</p>
+        <p>On later sorts, even one new match can join a group Neat made in this window during this browser session. A matching name alone isn't enough. Rename, recolor or share a group to take it over. If you take a tab out yourself, Neat won't put it back in this window during this session.</p>
+        <p><strong>Undo last sort</strong> takes back just that sort's additions to groups Neat still manages, then restores the previous order. Turning the setting off stops future grouping but doesn't undo past sorts. Chrome may save and sync tab groups according to your browser settings.</p>
 
         <h3>Split view</h3>
         <p>Chrome ends a split view when one of its tabs is moved away from the other, so tabs in a split view are never moved. Instead, the other tabs are sorted around them.</p>
@@ -84,9 +90,9 @@
         </ul>
 
         <h2>Privacy</h2>
-        <p>Neat Tab Sorter doesn't collect or send any data. It reads your tabs' titles and addresses only to sort them, on your computer.
+        <p>Neat Tab Sorter doesn't collect or send any data. It uses titles and addresses to sort and group tabs on your computer.
             Neat remembers each new tab's ID and opening time in memory until you close the tab. Restarting the browser or reloading the extension clears all opening times.
-            Your settings are saved with your browser profile, and each window's undo order is forgotten when you close it or restart your browser.</p>
+            Your settings are saved with your browser profile. Neat forgets each window's undo history and which groups it made when you close the window or restart your browser.</p>
     </main>
 
     <script type="module" src="page.js"></script>

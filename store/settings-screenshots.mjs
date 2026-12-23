@@ -26,11 +26,13 @@ try {
     await page.locator('#sortBy-hint').waitFor();
     await page.selectOption('#sortBy', 'openedAt');
     await page.getByText('Saved', { exact: true }).waitFor();
+    await page.getByRole('checkbox', { name: 'Group tabs by activity' }).check();
+    await page.locator('#status.visible').waitFor();
     for (const [colorScheme, file] of [['light', 'screenshot-4-settings.png'], ['dark', 'screenshot-5-settings-dark.png']]) {
         await page.emulateMedia({ colorScheme });
         await page.goto(`chrome-extension://${extensionId}/options.html`);
-        await page.addStyleTag({ content: 'body { zoom: 1.3 }' });
-        await page.locator('#sortBy-hint').waitFor();
+        await page.addStyleTag({ content: 'body { zoom: 1.15 }' });
+        await page.locator('[name="groupByActivity"]:checked').waitFor();
         await page.screenshot({ path: path.join(root, 'store', file) });
         console.log(`Rendered store/${file}`);
     }

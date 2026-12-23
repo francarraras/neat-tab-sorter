@@ -3,6 +3,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
     sortBy: 'url', // 'title' | 'url' | 'custom' | 'lastAccessed' | 'openedAt'
     sortPinnedTabs: false,
     groupSuspendedTabs: false,
+    groupByActivity: false,
     sortGroupsByTitle: true,
     sortTabsInGroups: true,
     groupFrom: 'leftToRight', // "custom" only: 'leftToRight' | 'rightToLeft'

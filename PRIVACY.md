@@ -6,17 +6,17 @@ Neat Tab Sorter doesn't collect, sell or share any personal data, and it never s
 
 ## What the extension uses, and why
 
-- **Tab titles, addresses (URLs) and last-used times** in the window you're sorting. Neat uses these on your device to work out the new order. When a tab appears, it also checks whether the tab already has a page address and whether another tab opened it, to avoid dating restored pages as new. Titles, addresses and last-used times aren't saved or sent anywhere.
-- **Tab group names**, to put your groups in order.
+- **Tab titles, addresses (URLs) and last-used times** in the window you're sorting. Neat uses these on your device to work out the new order and, if you choose, to group related tabs. When a tab appears, it also checks whether the tab already has a page address and whether another tab opened it, to avoid dating restored pages as new. Neat doesn't store or transmit page titles, addresses or last-used times.
+- **Tab group names**, to put your groups in order. With activity grouping on, Neat creates ordinary Chrome groups using fixed labels, never text copied from pages. [Chrome may save and sync groups](https://support.google.com/chrome/answer/2391819) depending on your browser settings.
 - **Each new tab's ID and opening time**, so you can choose Date opened at any time. Neat records these in `chrome.storage.session` even when you use another sort order. They stay in memory on this device, never sync, and are removed when the tab closes. Restarting the browser or disabling, reloading or updating the extension clears all opening times.
 - **Your settings**, such as which sort order you prefer. They're saved with `chrome.storage.sync`, so if you use Chrome sync they're synced to your other computers by Chrome, through your Google account. The extension's developer can't see them.
-- **Each window's tab order from just before its last sort**, so the sort can be undone. It's kept in `chrome.storage.session`: only on your device, only until you close the window or restart your browser.
+- **Each window's previous order and activity groups**, to undo the last sort, recognize groups Neat created and avoid putting tabs back after you remove them yourself. Neat keeps tab and group IDs, fixed activity labels and colors in `chrome.storage.session`, only on this device until you close the window or restart your browser.
 
 ## Permissions
 
-- `tabs`: read tab titles, addresses and last-used times, and move tabs.
-- `tabGroups`: read tab group names and move groups without splitting them.
-- `storage`: save your settings, opening times and undo order as described above.
+- `tabs`: read tab titles, addresses and last-used times, move tabs, group matches and undo those additions.
+- `tabGroups`: identify groups, name and color new ones, and move groups without splitting them.
+- `storage`: save settings, opening times, undo information and activity group details as described above.
 - `contextMenus`: add "Undo last sort" and sort options to the toolbar icon's right-click menu.
 
 ## Changes and contact
