@@ -47,8 +47,11 @@ export async function undoSort(windowId) {
         if (released?.size) {
             const activity = activityKey(windowId);
             const { [activity]: history } = await chrome.storage.session.get(activity);
-            history.tabIds = history.tabIds.filter(id => !released.has(id));
-            await chrome.storage.session.set({ [activity]: history });
+            // Closing the window during Undo also removes its history.
+            if (history) {
+                history.placements = history.placements.filter(([id]) => !released.has(id));
+                await chrome.storage.session.set({ [activity]: history });
+            }
         }
     }
     await chrome.storage.session.remove(key);
@@ -70,8 +73,10 @@ function stillOurs(groups, entry, unnamedId) {
 
 async function activityGrouper(windowId) {
     const key = activityKey(windowId);
-    const { [key]: history = { groups: [], tabIds: [] } } = await chrome.storage.session.get(key);
-    const placed = new Set(history.tabIds);
+    const { [key]: history = { groups: [], placements: [] } } = await chrome.storage.session.get(key);
+    // Remember where each tab was placed: a tab moved by hand to another
+    // topic must not become evidence for that topic on the next sort.
+    const placed = new Map(history.placements);
     const undo = { additions: [] };
     const save = () => chrome.storage.session.set({ [undoKey(windowId)]: undo, [key]: history });
     let pending;
@@ -79,8 +84,7 @@ async function activityGrouper(windowId) {
     return async ({ tabs, groups }) => {
         if (!pending) {
             history.groups = history.groups.filter(entry => stillOurs(groups, entry));
-            const existing = new Set(history.groups.map(entry => entry.title));
-            const next = planActivityGroups(tabs, { existing, placed }).find(match =>
+            const next = planActivityGroups(tabs, { existing: history.groups, placed, groups }).find(match =>
                 !undo.additions.some(entry => entry.title === match.title));
             if (!next) return 0;
 
@@ -91,8 +95,8 @@ async function activityGrouper(windowId) {
                 : { tabIds, createProperties: { windowId } });
             undo.order ??= tabs.map(tab => tab.id);
             undo.additions.push({ id, title, color, tabIds });
-            for (const tabId of tabIds) placed.add(tabId);
-            history.tabIds = tabs.filter(tab => placed.has(tab.id)).map(tab => tab.id);
+            for (const tabId of tabIds) placed.set(tabId, id);
+            history.placements = tabs.filter(tab => placed.has(tab.id)).map(tab => [tab.id, placed.get(tab.id)]);
             if (!target) history.groups.push({ id, title, color });
             pending = { id, title, color, count: tabIds.length, needsName: !target };
         } else {
@@ -164,6 +168,7 @@ async function rearrange(windowId, { makePlan, beforeFirstMove, regroup }) {
                     started = true;
                     // Chrome moved tabs and emitted groupId changes. Read fresh indices
                     // and membership before creating another group or planning any moves.
+                    attempt = 0; // Successful groups don't spend the interruption retry budget.
                     continue;
                 }
                 regroup = null;

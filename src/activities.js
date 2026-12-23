@@ -1,3 +1,5 @@
+import { planTopics, topicSite } from './topics.js';
+
 // Match intent in titles, never in URL paths, queries or fragments.
 const TRAVEL_SEARCH = /\b(?:flights? (?:to|from)|(?:google|cheap|direct|nonstop) flights|hotels? (?:in|near)|\p{L}+ hotels)\b/iu;
 const TRIP_PLANNING = /\b(?:(?:flight|hotel) (?:booking|deals?|reservations?)|car rentals?|travel guides?)\b/i;
@@ -25,7 +27,7 @@ function shoppingIntent(title, host) {
 
 function eligibleHost(tab) {
     if (tab.pinned || tab.pendingUrl || !tab.url || !Number.isInteger(tab.id) || tab.id < 0) return null;
-    if ((tab.groupId ?? -1) !== -1 || (tab.splitViewId ?? -1) !== -1) return null;
+    if ((tab.splitViewId ?? -1) !== -1) return null;
     try {
         const { protocol, hostname } = new URL(tab.url);
         return protocol === 'http:' || protocol === 'https:' ? hostname : null;
@@ -35,15 +37,21 @@ function eligibleHost(tab) {
 }
 
 /** Plans loose tabs in strip order. A known activity group can take even one new member. */
-export function planActivityGroups(tabs, { existing, placed } = {}) {
+export function planActivityGroups(tabs, { existing = [], placed, groups = [] } = {}) {
     const travel = { title: 'Travel', color: 'blue', tabIds: [] };
     const shopping = { title: 'Shopping', color: 'green', tabIds: [] };
     const development = { title: 'Development', color: 'purple', tabIds: [] };
+    const managed = new Map(existing.filter(group => group.title.startsWith('Topic ')).map(group => [group.id, group]));
+    const pages = [];
 
     for (const tab of tabs) {
-        // A previously placed tab that's loose again was taken out by the user.
-        if (placed?.has(tab.id)) continue;
-        const host = eligibleHost(tab);
+        // Only Neat's own topic members can supply context. A previously placed
+        // tab that's loose again was taken out by the user.
+        const owner = managed.get(tab.groupId);
+        if (owner) {
+            if (placed?.get(tab.id) !== owner.id) continue;
+        } else if ((tab.groupId ?? -1) !== -1 || placed?.has(tab.id)) continue;
+        const host = eligibleHost(tab)?.replace(/^www\./, '');
         if (!host) continue;
         const title = tab.title || '';
         const isTravel = TRAVEL_SEARCH.test(title) || TRIP_PLANNING.test(title);
@@ -51,12 +59,18 @@ export function planActivityGroups(tabs, { existing, placed } = {}) {
         const isDevelopment = DEVELOPER_SITE.test(host) || TECH_REFERENCE.test(title) || DEVELOPMENT.test(title);
 
         // Never resolve conflicting signals by rule order.
-        if (isTravel + isShopping + isDevelopment !== 1) continue;
-        if (isTravel) travel.tabIds.push(tab.id);
-        else if (isShopping) shopping.tabIds.push(tab.id);
-        else development.tabIds.push(tab.id);
+        if (isTravel + isShopping + isDevelopment > 1) continue;
+        const activity = isTravel ? travel : isShopping ? shopping : isDevelopment ? development : null;
+        pages.push({ id: tab.id, title, site: topicSite(host), owner, activity });
     }
 
-    return [travel, shopping, development].filter(({ title, tabIds }) =>
-        tabIds.length >= 2 || (tabIds.length === 1 && existing?.has(title)));
+    const plans = planTopics(pages, groups);
+    for (const page of pages) {
+        if (!page.owner && !page.claimed) page.activity?.tabIds.push(page.id);
+    }
+    for (const activity of [travel, shopping, development]) {
+        const count = activity.tabIds.length;
+        if (count >= 2 || (count === 1 && existing.some(group => group.title === activity.title))) plans.push(activity);
+    }
+    return plans;
 }

@@ -18,7 +18,7 @@
 ## Why you'll like it
 
 - **Your order, as the default.** Sort by title, URL, site, recent use or date opened. Pick one from the toolbar icon's right-click menu and every click and shortcut uses it from then on, synced across your computers.
-- **Group by activity.** Turn on **Settings → Tab groups → Group tabs by activity** to bring related pages from different sites together when you sort. Flights and hotels can go into **Travel**, product comparisons into **Shopping**, and code and documentation into **Development**.
+- **Group by activity.** Turn on **Settings → Tab groups → Group tabs by activity** to bring a project's docs, issues and research together across sites, without mixing in another project on those same sites.
 - **Fast.** It plans the whole window first, then moves only the tabs that are out of place. On a laptop, 150 shuffled tabs sort in about a tenth of a second, and sorting a window that's already sorted doesn't move a thing.
 - **Exact.** It never misses: tab groups stay intact, split views stay together, pinned tabs stay put, and "Issue #2" comes before "Issue #19". If you open, close or drag a tab mid-sort, it notices and finishes the job. And **Undo** puts every tab back exactly where it was.
 
@@ -48,7 +48,9 @@ Text sorts compare numbers naturally and ignore upper and lower case. Tab groups
 
 The checkbox saves your preference without rearranging tabs. Choose **Sort and group this window** in Settings to run it now and see the result, or click Neat in the window you want to sort.
 
-Off by default. Neat looks for clear English title cues and a few specialist sites, not just the same domain. Two or more matches make a new Chrome group. Uncertain pages stay loose. Pinned tabs, split views and existing group members are never pulled into another group.
+Off by default. Neat looks for distinctive names or phrases in tab titles on different sites. For example, “North Star docs” and “North Star benchmarks” can go into **Topic 1**, while pages about coral reefs go into **Topic 2**. A page matching both stays loose. Matching runs locally. Neat numbers these groups instead of copying words from your tabs into names that Chrome may sync.
+
+For other tabs, English title cues and a few specialist sites can still identify **Travel**, **Shopping** and **Development**. A new group needs at least two clear matches. Pinned tabs, split views and existing group members are never pulled into another group.
 
 Later sorts can add a single match to a group Neat created in that window during this browser session. Neat won't take over a handmade group with the same name. Rename, recolor or share a group to manage it yourself. Tabs you take out stay out in that window for the session. **Undo last sort** reverses that sort's additions to groups Neat still manages and restores the previous tab order.
 

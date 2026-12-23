@@ -9,6 +9,7 @@ All notable changes to Neat Tab Sorter. The format follows [Keep a Changelog](ht
 - Sort by **Date opened** from the toolbar menu or Settings. Newest tabs come first even if you revisit an older one. Opening times stay on this device for the current browser session only.
 - Turn on **Group tabs by activity** in Settings to group matching pages across sites into Travel, Shopping or Development when you sort. Undo reverses the last sort's additions without taking over handmade groups.
 - Run **Sort and group this window** directly from Settings. Neat now tells you when no new activity matches were found.
+- Separate projects and topics across sites when grouping by activity. Neat looks for shared names or phrases in tab titles and uses numbered groups such as **Topic 1** so the names don't reveal what you're working on.
 
 ## [1.1.1] - 2026-12-22
 
