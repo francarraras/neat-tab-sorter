@@ -2,9 +2,7 @@
 //   npm install && npx playwright install chromium && npm run test:e2e
 // Set EXTENSION_DIR to test another build, e.g. the unzipped Chrome Web Store package.
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import http from 'node:http';
-import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -65,7 +63,8 @@ before(async () => {
     });
     await new Promise(resolve => server.listen(0, resolve));
 
-    context = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'neat-tab-sorter-e2e-')), {
+    // An empty path lets Playwright create the profile and remove it on close.
+    context = await chromium.launchPersistentContext('', {
         channel: 'chromium',
         headless: true,
         args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`],
