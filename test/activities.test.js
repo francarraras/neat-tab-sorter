@@ -109,6 +109,55 @@ test('a matching title with no corroboration from another site stays loose', () 
     ]), []);
 });
 
+test('shared tooling cannot swallow two distinct projects, even with a matching comparison', () => {
+    const pages = [
+        'Atlas Router for JavaScript', 'JavaScript routing with Atlas Router',
+        'Comet Charts for JavaScript', 'JavaScript graphs with Comet Charts',
+        'Atlas Router vs Comet Charts',
+    ].map((title, id) => tab(id, title, { url: `https://site${id}.test/` }));
+    assert.deepEqual(planActivityGroups(pages).map(group => group.tabIds), [[0, 1], [2, 3]]);
+});
+
+test('a project can take a whole subtask without starting a duplicate group', () => {
+    const group = { id: 13, title: 'Topic 1', color: 'cyan' };
+    const tabs = [
+        tab(1, 'team/atlas', { url: 'https://github.com/', groupId: 13 }),
+        tab(2, 'Atlas API documentation', { groupId: 13 }),
+        tab(3, 'Atlas migration checklist', { url: 'https://tasks.test/' }),
+        tab(4, 'Atlas migration problems', { url: 'https://forum.test/' }),
+    ];
+    const options = { existing: [group], groups: [group], placed: new Map([[1, 13], [2, 13]]) };
+    assert.deepEqual(planActivityGroups(tabs, options).map(({ title, tabIds }) => [title, tabIds]), [['Topic 1', [3, 4]]]);
+    // A lone remaining member cannot vouch for a join or suppress a clear activity.
+    const fallback = [tabs[0], tab(5, 'Atlas API documentation'), tab(6, 'Comet API documentation')];
+    assert.deepEqual(planActivityGroups(fallback, options).map(({ title, tabIds }) => [title, tabIds]), [['Development', [5, 6]]]);
+});
+
+test('a comparison cannot supply the deciding vote for a weak name', () => {
+    const pages = ['Mercury retrograde', 'Mercury poisoning', 'Mercury probe sees solar storm', 'Solar storm forecast']
+        .map((title, id) => tab(id, title, { url: `https://site${id}.test/` }));
+    assert.deepEqual(planActivityGroups(pages), []);
+});
+
+test('boilerplate, an incidental name and two subdomains are not independent matches', () => {
+    const pages = [
+        'apple/swift', 'Taylor Swift tour dates', 'Project manager salary', 'Best password manager',
+        'How to get rid of ants', 'How to get rid of hiccups', 'Privacy Policy', 'Privacy Policy',
+        'Just a moment...', 'Just a moment...', 'Just a moment...', 'Comment faire du ski', 'Comment faire du vélo',
+    ].map((title, id) => tab(id, title, { url: `https://site${id}.test/` }));
+    pages.push(tab(20, 'Payroll – Acme Intranet', { url: 'https://hr.acme.test/' }),
+        tab(21, 'Atlas roadmap – Acme Intranet', { url: 'https://wiki.acme.test/' }));
+    assert.deepEqual(planActivityGroups(pages), []);
+});
+
+test('a two-word destination is still Travel, not a new topic', () => {
+    const plans = planActivityGroups([
+        tab(1, 'Flights to Las Vegas', { url: 'https://airline.co.uk/' }),
+        tab(2, 'Hotels in Las Vegas', { url: 'https://rooms.co.uk/' }),
+    ]);
+    assert.deepEqual(plans.map(({ title, tabIds }) => [title, tabIds]), [['Travel', [1, 2]]]);
+});
+
 test('weak words, partial matches and URL keywords do not join otherwise eligible tabs', () => {
     assert.deepEqual(planActivityGroups([
         tab(1, 'Oslo hotels'),

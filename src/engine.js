@@ -47,8 +47,11 @@ export async function undoSort(windowId) {
         if (released?.size) {
             const activity = activityKey(windowId);
             const { [activity]: history } = await chrome.storage.session.get(activity);
-            history.placements = history.placements.filter(([id]) => !released.has(id));
-            await chrome.storage.session.set({ [activity]: history });
+            // Closing the window during Undo also removes its history.
+            if (history) {
+                history.placements = history.placements.filter(([id]) => !released.has(id));
+                await chrome.storage.session.set({ [activity]: history });
+            }
         }
     }
     await chrome.storage.session.remove(key);

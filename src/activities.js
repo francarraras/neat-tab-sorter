@@ -1,4 +1,4 @@
-import { planTopics } from './topics.js';
+import { planTopics, topicSite } from './topics.js';
 
 // Match intent in titles, never in URL paths, queries or fragments.
 const TRAVEL_SEARCH = /\b(?:flights? (?:to|from)|(?:google|cheap|direct|nonstop) flights|hotels? (?:in|near)|\p{L}+ hotels)\b/iu;
@@ -61,12 +61,12 @@ export function planActivityGroups(tabs, { existing = [], placed, groups = [] } 
         // Never resolve conflicting signals by rule order.
         if (isTravel + isShopping + isDevelopment > 1) continue;
         const activity = isTravel ? travel : isShopping ? shopping : isDevelopment ? development : null;
-        pages.push({ id: tab.id, title, host, owner, activity });
+        pages.push({ id: tab.id, title, site: topicSite(host), owner, activity });
     }
 
     const plans = planTopics(pages, groups);
     for (const page of pages) {
-        if (!page.owner && !page.topics) page.activity?.tabIds.push(page.id);
+        if (!page.owner && !page.claimed) page.activity?.tabIds.push(page.id);
     }
     for (const activity of [travel, shopping, development]) {
         const count = activity.tabIds.length;
