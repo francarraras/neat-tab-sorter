@@ -7,7 +7,7 @@ const PRODUCT = /\b(?:monitors?|laptops?|headphones?)\b/i;
 const STOREFRONT = /^(?:www\.)?(?:amazon\.com|bestbuy\.com)$/;
 const STORE_ACTION = /\b(?:shopping cart|add to cart|product reviews?)\b/i;
 const BEFORE_PRODUCT = /\b(?:buy|shop|compare)\b|\bbest\s+$/i;
-const AFTER_PRODUCT = /^\s+(?:deals?|prices?|reviews?|comparison|vs|on sale)\b/i;
+const AFTER_PRODUCT = /^\s+(?:deals?|prices?|reviews?|comparison|on sale)\b/i;
 
 const TECH_REFERENCE = /\b(?:api|developer|javascript|typescript|python) (?:reference|docs|documentation)\b/i;
 const DEVELOPMENT = /\b(?:pull requests?|code review|mdn web docs|stack overflow)\b/i;

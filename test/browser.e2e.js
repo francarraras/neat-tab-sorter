@@ -438,6 +438,43 @@ test('a drag during group naming preserves Undo; manual removals are not grouped
     assert.deepEqual(loose(report.afterDissolve), titles(report.before));
 });
 
+test('Undo survives a blocked group name and a separate interruption restoring tab order', async () => {
+    const report = await inExtension(async urls => {
+        const win = await chrome.windows.create({ url: urls, focused: false });
+        const update = chrome.tabGroups.update;
+        const move = chrome.tabs.move;
+        const blocked = async () => { throw new Error('Tabs cannot be edited right now (user may be dragging a tab).'); };
+        try {
+            await chrome.storage.sync.set({ groupByActivity: true });
+            await loaded(win.id);
+            const before = await snapshot(win.id);
+            chrome.tabGroups.update = blocked;
+            const sortError = await engine.sortWindow(win.id).catch(error => error.message);
+            chrome.tabGroups.update = update;
+            const grouped = await snapshot(win.id);
+            chrome.tabs.move = blocked;
+            const undoError = await engine.undoSort(win.id).catch(error => error.message);
+            chrome.tabs.move = move;
+            const ungrouped = await snapshot(win.id);
+            await engine.undoSort(win.id);
+            const restored = await snapshot(win.id);
+            const again = await engine.sortWindow(win.id);
+            return { before, sortError, grouped, undoError, ungrouped, restored, again };
+        } finally {
+            chrome.tabGroups.update = update;
+            chrome.tabs.move = move;
+            await chrome.windows.remove(win.id);
+            await chrome.storage.sync.clear();
+        }
+    }, [url('a', '/', 'Flights to Rome'), url('b', '/', 'Notes'), url('c', '/', 'Hotels in Rome')]);
+    assert.match(report.sortError, /cannot be edited/);
+    assert.deepEqual(titles(report.grouped.filter(t => t.groupId !== -1)), ['Flights to Rome', 'Hotels in Rome']);
+    assert.match(report.undoError, /cannot be edited/);
+    assert.ok(report.ungrouped.every(tab => tab.groupId === -1));
+    assert.deepEqual(report.restored, report.before);
+    assert.equal(report.again.regrouped, 2);
+});
+
 test('the settings page saves changes and disables custom-only settings', async () => {
     await page.goto(`chrome-extension://${extensionId}/options.html`);
     await inExtensionUntil(() => document.getElementById('sortBy')?.value === 'url');

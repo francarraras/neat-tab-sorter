@@ -67,6 +67,7 @@ test('weak words, partial matches and URL keywords do not join otherwise eligibl
         tab(17, 'Q3 product review - Google Docs'),
         tab(18, 'Starship test flights explained'),
         tab(19, 'The best way to monitor servers'),
+        tab(20, 'Azure Monitor vs Datadog'),
     ]), []);
 });
 

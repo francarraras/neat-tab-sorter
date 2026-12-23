@@ -33,16 +33,21 @@ export async function undoSort(windowId) {
     const { [key]: saved } = await chrome.storage.session.get(key);
     if (!saved) return null;
     const released = saved.additions && new Set();
-    const result = await rearrange(windowId, {
-        regroup: saved.additions && (state => undoGrouping(state, saved.additions, released)),
-        makePlan: ({ tabs }) => planRestore(tabs, saved.order),
-    });
-    // Only Undo makes a previously grouped tab eligible again. A manual removal sticks.
-    if (released?.size) {
-        const activity = activityKey(windowId);
-        const { [activity]: history } = await chrome.storage.session.get(activity);
-        history.tabIds = history.tabIds.filter(id => !released.has(id));
-        await chrome.storage.session.set({ [activity]: history });
+    let result;
+    try {
+        result = await rearrange(windowId, {
+            regroup: saved.additions && (state => undoGrouping(state, saved, released)),
+            makePlan: ({ tabs }) => planRestore(tabs, saved.order),
+        });
+    } finally {
+        // Undo may have ungrouped tabs even if a drag then blocked the moves.
+        // Make those tabs eligible again, but respect manual removals.
+        if (released?.size) {
+            const activity = activityKey(windowId);
+            const { [activity]: history } = await chrome.storage.session.get(activity);
+            history.tabIds = history.tabIds.filter(id => !released.has(id));
+            await chrome.storage.session.set({ [activity]: history });
+        }
     }
     await chrome.storage.session.remove(key);
     return result;
@@ -54,9 +59,11 @@ export function forgetWindow(windowId) {
 
 // A handmade group can have the same name. Only reuse a group we created in this
 // window and session, and let the user take it over by renaming, recoloring or sharing it.
-function stillOurs(groups, entry) {
-    return groups.some(group => group.id === entry.id && !group.shared &&
-        group.title === entry.title && group.color === entry.color);
+function stillOurs(groups, entry, unnamedId) {
+    return groups.some(group => group.id === entry.id && !group.shared && (
+        (group.title === entry.title && group.color === entry.color) ||
+        (group.id === unnamedId && !group.title)
+    ));
 }
 
 async function activityGrouper(windowId) {
@@ -64,6 +71,7 @@ async function activityGrouper(windowId) {
     const { [key]: history = { groups: [], tabIds: [] } } = await chrome.storage.session.get(key);
     const placed = new Set(history.tabIds);
     const undo = { additions: [] };
+    const save = () => chrome.storage.session.set({ [undoKey(windowId)]: undo, [key]: history });
     let pending;
 
     return async ({ tabs, groups }) => {
@@ -94,10 +102,21 @@ async function activityGrouper(windowId) {
 
         const { id, title, color, count } = pending;
         if (pending.needsName) {
-            await chrome.tabGroups.update(id, { title, color });
+            try {
+                await chrome.tabGroups.update(id, { title, color });
+            } catch (error) {
+                // The drag may outlast every retry. Keep the unnamed group undoable
+                // without accepting an arbitrary blank group on a later sort.
+                if (undo.unnamedId === undefined) {
+                    undo.unnamedId = id;
+                    await save();
+                }
+                throw error;
+            }
             pending.needsName = false;
         }
-        await chrome.storage.session.set({ [undoKey(windowId)]: undo, [key]: history });
+        delete undo.unnamedId;
+        await save();
         pending = null;
         return count;
     };
@@ -105,10 +124,10 @@ async function activityGrouper(windowId) {
 
 // Leave later arrivals alone. A tab may have closed, joined a split or been moved
 // to a different group by the time the user asks to undo.
-async function undoGrouping({ tabs, groups }, additions, released) {
+async function undoGrouping({ tabs, groups }, { additions, unnamedId }, released) {
     const addedTo = new Map();
     for (const entry of additions) {
-        if (stillOurs(groups, entry)) {
+        if (stillOurs(groups, entry, unnamedId)) {
             for (const id of entry.tabIds) addedTo.set(id, entry.id);
         }
     }
