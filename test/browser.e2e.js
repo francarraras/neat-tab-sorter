@@ -278,6 +278,34 @@ test('the toolbar icon shows what a sort did, then clears', async () => {
     await inExtension(() => chrome.storage.sync.clear());
 });
 
+test('Date opened: choose by keyboard, revisit the older tab, sort newest first and undo', async () => {
+    const order = page.getByRole('combobox', { name: 'Sort tabs by' });
+    await order.press('d');
+    await inExtensionUntil(async () => (await chrome.storage.sync.get('sortBy')).sortBy === 'openedAt');
+    await page.reload();
+    await inExtensionUntil(() => document.getElementById('sortBy').value === 'openedAt');
+    assert.match(await page.locator('#sortBy-hint').innerText(), /newest/i);
+    const result = await inExtension(async urls => {
+        const win = await chrome.windows.create({ url: urls[0], focused: false });
+        try {
+            const [older] = await loaded(win.id);
+            const newer = await chrome.tabs.create({ windowId: win.id, url: urls[1], active: true });
+            await loaded(win.id);
+            await chrome.tabs.update(older.id, { active: true });
+            await engine.sortWindow(win.id);
+            const sorted = await snapshot(win.id);
+            await engine.undoSort(win.id);
+            const restored = await snapshot(win.id);
+            return { older: older.id, newer: newer.id, sorted: sorted.map(t => t.id), restored: restored.map(t => t.id) };
+        } finally {
+            await chrome.windows.remove(win.id);
+            await chrome.storage.sync.clear();
+        }
+    }, [url('a', '/', 'Older'), url('z', '/', 'Newer')]);
+    assert.deepEqual(result.sorted, [result.newer, result.older]);
+    assert.deepEqual(result.restored, [result.older, result.newer]);
+});
+
 test('the settings page saves changes and disables custom-only settings', async () => {
     await page.goto(`chrome-extension://${extensionId}/options.html`);
     await inExtensionUntil(() => document.getElementById('sortBy')?.value === 'url');

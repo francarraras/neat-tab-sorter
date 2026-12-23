@@ -1,6 +1,6 @@
 {
     "name": "Neat Tab Sorter",
-    "description": "Sort tabs by title, URL, site or recent use in one click. Tab groups stay intact, numbers sort naturally, and you can undo.",
+    "description": "Sort tabs by title, URL, site, recent use or date opened in one click. Keep groups intact and undo the last sort.",
     "version": "1.1.1",
     "manifest_version": 3,
     "minimum_chrome_version": "102",

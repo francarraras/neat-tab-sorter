@@ -133,23 +133,25 @@ const MENU_ITEMS = [
     { id: 'head', label: 'Neat Tab Sorter', kind: 'head' },
     { kind: 'sep' },
     { id: 'undo', label: 'Undo last sort' },
-    { kind: 'sep' },
+    { kind: 'sep' }, // Desktop Chrome draws this before the radio group; the extension doesn't register it.
     { id: 'title', label: 'Sort by title', radio: true },
     { id: 'url', label: 'Sort by URL', radio: true },
     { id: 'custom', label: 'Sort by site (custom)', radio: true },
     { id: 'lastAccessed', label: 'Sort by recently used', radio: true },
+    { id: 'openedAt', label: 'Sort by date opened', radio: true },
     { kind: 'sep' },
     { id: 'options', label: 'Options', kind: 'muted' },
     { id: 'unpin', label: 'Unpin', kind: 'muted' },
     { id: 'manage', label: 'Manage extension', kind: 'muted' },
 ];
 export const MENU_WIDTH = 272;
+const MENU_ITEM_HEIGHT = 28;
 
 /** Where to point at a menu item, relative to the menu's top-left corner. */
 export function menuItemPoint(id) {
     let y = 8;
     for (const item of MENU_ITEMS) {
-        const height = item.kind === 'sep' ? 13 : 32;
+        const height = item.kind === 'sep' ? 13 : MENU_ITEM_HEIGHT;
         if (item.id === id) return { x: 150, y: y + height / 2 };
         y += height;
     }
@@ -163,7 +165,7 @@ export function ContextMenu({ checked, hover }) {
                 if (item.kind === 'sep') return <div key={index} className="sep" />;
                 const className = ['mi', item.kind, hover === item.id && 'hover'].filter(Boolean).join(' ');
                 return (
-                    <div key={index} className={className}>
+                    <div key={index} className={className} style={{ height: MENU_ITEM_HEIGHT }}>
                         {item.kind === 'head' && <Badge size={16} />}
                         {item.radio && <span className={`radio${checked === item.id ? ' on' : ''}`} />}
                         {item.label}

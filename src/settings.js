@@ -1,6 +1,6 @@
 // Settings shared by the service worker and the options page, stored in chrome.storage.sync.
 export const DEFAULT_SETTINGS = Object.freeze({
-    sortBy: 'url', // 'title' | 'url' | 'custom' | 'lastAccessed'
+    sortBy: 'url', // 'title' | 'url' | 'custom' | 'lastAccessed' | 'openedAt'
     sortPinnedTabs: false,
     groupSuspendedTabs: false,
     sortGroupsByTitle: true,

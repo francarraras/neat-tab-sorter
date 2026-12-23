@@ -57,6 +57,7 @@ export function describeTab(tab) {
         urlKey,
         title: cleanTitle(tab.title) || urlKey,
         lastAccessed: tab.lastAccessed || 0,
+        openedAt: tab.openedAt ?? 0, // Unknown dates tie after all observed openings.
     };
 }
 
@@ -74,7 +75,8 @@ export function segmentComparator(infos, settings) {
         case 'title':
             return (a, b) => suspendedFirst(a, b) || compareText(a.title, b.title) || compareText(a.urlKey, b.urlKey);
         case 'lastAccessed':
-            return (a, b) => suspendedFirst(a, b) || b.lastAccessed - a.lastAccessed;
+        case 'openedAt':
+            return (a, b) => suspendedFirst(a, b) || b[sortBy] - a[sortBy];
         case 'custom': {
             // Rank each site by its first tab, scanning from the left or the right. Grouped suspended
             // tabs are ranked separately, since they're kept apart from everything else.

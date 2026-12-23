@@ -69,6 +69,19 @@ test('recently used sort puts the most recent tabs first', () => {
     assert.deepEqual(urls(result), ['https://b.com/', 'https://c.com/', 'https://a.com/']);
 });
 
+test('date opened ignores recent use and keeps ties and unknown dates in strip order', () => {
+    const tabs = [
+        tab('https://z.com/', { lastAccessed: 90 }),
+        tab('https://c.com/', { openedAt: 20, lastAccessed: 5 }),
+        tab('https://a.com/', { lastAccessed: 100 }),
+        tab('https://d.com/', { openedAt: 10, lastAccessed: 80 }),
+        tab('https://b.com/', { openedAt: 20, lastAccessed: 30 }),
+    ];
+    const sorted = sort(tabs, { sortBy: 'openedAt' });
+    assert.deepEqual(sorted.tabs, [tabs[1], tabs[4], tabs[3], tabs[0], tabs[2]]);
+    assert.equal(sort(sorted.tabs, { sortBy: 'openedAt' }).movedTabs, 0);
+});
+
 test('custom sort keeps sites in the order they already appear', () => {
     const tabs = [
         tab('https://b.com/1'),
@@ -295,7 +308,10 @@ function randomWindow(random) {
     const add = (props, count) => {
         const split = count > 1 ? splitViewId++ : -1;
         for (let i = 0; i < count; i++) {
-            tabs.push(tab(pick(URLS), { title: pick(TITLES), lastAccessed: Math.floor(random() * 20), splitViewId: split, ...props }));
+            tabs.push(tab(pick(URLS), {
+                title: pick(TITLES), lastAccessed: Math.floor(random() * 20),
+                openedAt: Math.floor(random() * 20) || undefined, splitViewId: split, ...props,
+            }));
         }
     };
     const unitSize = () => (random() < 0.15 ? 2 : 1);
@@ -315,7 +331,7 @@ function randomWindow(random) {
 function randomSettings(random) {
     const pick = list => list[Math.floor(random() * list.length)];
     return {
-        sortBy: pick(['title', 'url', 'custom', 'lastAccessed']),
+        sortBy: pick(['title', 'url', 'custom', 'lastAccessed', 'openedAt']),
         sortPinnedTabs: random() < 0.5,
         groupSuspendedTabs: random() < 0.5,
         sortGroupsByTitle: random() < 0.5,

@@ -53,8 +53,10 @@
             <li><strong>URL</strong>: alphabetical by address, ignoring the protocol and a leading "www.", so www.example.com sorts together with example.com.</li>
             <li><strong>Custom (group by site)</strong>: keeps tabs from the same site together without putting the sites in alphabetical order. See <a href="#custom-sort">Custom sort</a> below.</li>
             <li><strong>Recently used</strong>: the tabs you used most recently come first.</li>
+            <li><strong>Date opened</strong>: newest tabs first. Revisiting a tab or loading another page in it doesn't change its date.
+                Chrome doesn't tell Neat when existing or restored tabs were originally opened. Tabs with unknown dates come last, in their current order.</li>
         </ul>
-        <p>Every sort order compares numbers naturally ("Episode 2" comes before "Episode 10"), ignores upper and lower case, and leaves tabs that tie where they are, relative to each other.</p>
+        <p>Text sorts ignore case and compare numbers naturally ("Episode 2" comes before "Episode 10"). In every order, tabs that tie keep their relative positions.</p>
 
         <h3>Sort pinned tabs</h3>
         <p>Pinned tabs are left alone by default. If you turn this on, pinned tabs stay together at the start of the window and are sorted the same way as the rest of your tabs.</p>
@@ -83,6 +85,7 @@
 
         <h2>Privacy</h2>
         <p>Neat Tab Sorter doesn't collect or send any data. It reads your tabs' titles and addresses only to sort them, on your computer.
+            Neat remembers each new tab's ID and opening time in memory until you close the tab. Restarting the browser or reloading the extension clears all opening times.
             Your settings are saved with your browser profile, and each window's undo order is forgotten when you close it or restart your browser.</p>
     </main>
 
