@@ -42,7 +42,7 @@ test('one loose tab can join its existing activity without proposing any group m
         tab(2, 'API documentation', { groupId: 17 }),
         tab(3, 'Flights to Oslo'),
         tab(4, 'Monitor buying guide'),
-    ], new Set(['Travel', 'Development']));
+    ], { existing: new Set(['Travel', 'Development']) });
     assert.deepEqual(groups.map(({ title, tabIds }) => [title, tabIds]), [['Travel', [3]]]);
 });
 
@@ -62,6 +62,11 @@ test('weak words, partial matches and URL keywords do not join otherwise eligibl
         tab(12, 'API referenceable objects'),
         tab(13, 'Home', { url: 'https://shop.test/monitor-review?search=flights+to+Oslo#api-reference' }),
         tab(14, 'My account', { url: 'https://www.amazon.com/' }),
+        tab(15, 'Monitor best practices'),
+        tab(16, 'Build a shopping cart in React'),
+        tab(17, 'Q3 product review - Google Docs'),
+        tab(18, 'Starship test flights explained'),
+        tab(19, 'The best way to monitor servers'),
     ]), []);
 });
 

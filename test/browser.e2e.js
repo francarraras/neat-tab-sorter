@@ -397,6 +397,47 @@ test('a later match joins only a Neat group; undo spares earlier members and man
     }
 });
 
+test('a drag during group naming preserves Undo; manual removals are not grouped again', async () => {
+    const report = await inExtension(async urls => {
+        const win = await chrome.windows.create({ url: urls, focused: false });
+        const update = chrome.tabGroups.update;
+        try {
+            await chrome.storage.sync.set({ groupByActivity: true });
+            const [first] = await loaded(win.id);
+            const before = await snapshot(win.id);
+            // Chrome checks editability separately for tabs.group and tabGroups.update.
+            // Let it perform the actual group operation, then interrupt the second call.
+            chrome.tabGroups.update = async () => {
+                chrome.tabGroups.update = update;
+                throw new Error('Tabs cannot be edited right now (user may be dragging a tab).');
+            };
+            const sort = await engine.sortWindow(win.id);
+            const groups = await chrome.tabGroups.query({ windowId: win.id });
+            await engine.undoSort(win.id);
+            const restored = await snapshot(win.id);
+            await engine.sortWindow(win.id);
+            const groupedAgain = await snapshot(win.id);
+            await chrome.tabs.ungroup(first.id);
+            await engine.sortWindow(win.id);
+            const afterRemoval = await snapshot(win.id);
+            await chrome.tabs.ungroup(afterRemoval.filter(t => t.groupId !== -1).map(t => t.id));
+            await engine.sortWindow(win.id);
+            return { sort, groups, before, restored, groupedAgain, afterRemoval, afterDissolve: await snapshot(win.id) };
+        } finally {
+            chrome.tabGroups.update = update;
+            await chrome.windows.remove(win.id);
+            await chrome.storage.sync.clear();
+        }
+    }, [url('a', '/', 'Flights to Perth'), url('b', '/', 'Perth hotels'), url('c', '/', 'Perth travel guide')]);
+    assert.equal(report.sort.regrouped, 3);
+    assert.deepEqual(report.groups.map(group => group.title), ['Travel']);
+    assert.deepEqual(report.restored, report.before);
+    assert.ok(report.groupedAgain.every(tab => tab.groupId !== -1), 'Undo allows grouping the same tabs again');
+    const loose = tabs => titles(tabs.filter(tab => tab.groupId === -1));
+    assert.deepEqual(loose(report.afterRemoval), ['Flights to Perth']);
+    assert.deepEqual(loose(report.afterDissolve), titles(report.before));
+});
+
 test('the settings page saves changes and disables custom-only settings', async () => {
     await page.goto(`chrome-extension://${extensionId}/options.html`);
     await inExtensionUntil(() => document.getElementById('sortBy')?.value === 'url');

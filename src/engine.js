@@ -32,10 +32,18 @@ export async function undoSort(windowId) {
     const key = undoKey(windowId);
     const { [key]: saved } = await chrome.storage.session.get(key);
     if (!saved) return null;
+    const released = saved.additions && new Set();
     const result = await rearrange(windowId, {
-        regroup: saved.additions && (state => undoGrouping(state, saved.additions)),
+        regroup: saved.additions && (state => undoGrouping(state, saved.additions, released)),
         makePlan: ({ tabs }) => planRestore(tabs, saved.order),
     });
+    // Only Undo makes a previously grouped tab eligible again. A manual removal sticks.
+    if (released?.size) {
+        const activity = activityKey(windowId);
+        const { [activity]: history } = await chrome.storage.session.get(activity);
+        history.tabIds = history.tabIds.filter(id => !released.has(id));
+        await chrome.storage.session.set({ [activity]: history });
+    }
     await chrome.storage.session.remove(key);
     return result;
 }
@@ -53,43 +61,63 @@ function stillOurs(groups, entry) {
 
 async function activityGrouper(windowId) {
     const key = activityKey(windowId);
-    let { [key]: owned = [] } = await chrome.storage.session.get(key);
+    const { [key]: history = { groups: [], tabIds: [] } } = await chrome.storage.session.get(key);
+    const placed = new Set(history.tabIds);
     const undo = { additions: [] };
-    return async ({ tabs, groups }) => {
-        owned = owned.filter(entry => stillOurs(groups, entry));
-        const existing = new Set(owned.map(entry => entry.title));
-        const next = planActivityGroups(tabs, existing).find(match =>
-            !undo.additions.some(entry => entry.title === match.title));
-        if (!next) return 0;
+    let pending;
 
-        const { title, color, tabIds } = next;
-        const target = owned.find(entry => entry.title === title);
-        const id = await chrome.tabs.group(target
-            ? { tabIds, groupId: target.id }
-            : { tabIds, createProperties: { windowId } });
-        if (!target) {
-            await chrome.tabGroups.update(id, { title, color });
-            owned.push({ id, title, color });
+    return async ({ tabs, groups }) => {
+        if (!pending) {
+            history.groups = history.groups.filter(entry => stillOurs(groups, entry));
+            const existing = new Set(history.groups.map(entry => entry.title));
+            const next = planActivityGroups(tabs, { existing, placed }).find(match =>
+                !undo.additions.some(entry => entry.title === match.title));
+            if (!next) return 0;
+
+            const { title, color, tabIds } = next;
+            const target = history.groups.find(entry => entry.title === title);
+            const id = await chrome.tabs.group(target
+                ? { tabIds, groupId: target.id }
+                : { tabIds, createProperties: { windowId } });
+            undo.order ??= tabs.map(tab => tab.id);
+            undo.additions.push({ id, title, color, tabIds });
+            for (const tabId of tabIds) placed.add(tabId);
+            history.tabIds = tabs.filter(tab => placed.has(tab.id)).map(tab => tab.id);
+            if (!target) history.groups.push({ id, title, color });
+            pending = { id, title, color, count: tabIds.length, needsName: !target };
+        } else {
+            // A drag can interrupt us after Chrome grouped the tabs. Resume that
+            // operation rather than skipping its now-grouped tabs and losing Undo.
+            const group = groups.find(group => group.id === pending.id);
+            if (!group || group.shared || group.title) pending.needsName = false;
         }
-        undo.order ??= tabs.map(tab => tab.id);
-        undo.additions.push({ id, title, color, tabIds });
-        await chrome.storage.session.set({ [undoKey(windowId)]: undo, [key]: owned });
-        return tabIds.length;
+
+        const { id, title, color, count } = pending;
+        if (pending.needsName) {
+            await chrome.tabGroups.update(id, { title, color });
+            pending.needsName = false;
+        }
+        await chrome.storage.session.set({ [undoKey(windowId)]: undo, [key]: history });
+        pending = null;
+        return count;
     };
 }
 
 // Leave later arrivals alone. A tab may have closed, joined a split or been moved
 // to a different group by the time the user asks to undo.
-async function undoGrouping({ tabs, groups }, additions) {
+async function undoGrouping({ tabs, groups }, additions, released) {
     const addedTo = new Map();
     for (const entry of additions) {
         if (stillOurs(groups, entry)) {
             for (const id of entry.tabIds) addedTo.set(id, entry.id);
         }
     }
-    const ids = tabs.filter(tab => addedTo.get(tab.id) === (tab.groupId ?? -1) && (tab.splitViewId ?? -1) === -1)
-        .map(tab => tab.id);
-    if (ids.length) await chrome.tabs.ungroup(ids);
+    const ids = tabs.filter(tab => !released.has(tab.id) && addedTo.get(tab.id) === (tab.groupId ?? -1) &&
+        (tab.splitViewId ?? -1) === -1).map(tab => tab.id);
+    if (ids.length) {
+        await chrome.tabs.ungroup(ids);
+        for (const id of ids) released.add(id);
+    }
     return ids.length;
 }
 

@@ -10,7 +10,7 @@ Neat Tab Sorter doesn't collect, sell or share any personal data, and it never s
 - **Tab group names**, to put your groups in order. With activity grouping on, Neat creates ordinary Chrome groups using fixed labels, never text copied from pages. [Chrome may save and sync groups](https://support.google.com/chrome/answer/2391819) depending on your browser settings.
 - **Each new tab's ID and opening time**, so you can choose Date opened at any time. Neat records these in `chrome.storage.session` even when you use another sort order. They stay in memory on this device, never sync, and are removed when the tab closes. Restarting the browser or disabling, reloading or updating the extension clears all opening times.
 - **Your settings**, such as which sort order you prefer. They're saved with `chrome.storage.sync`, so if you use Chrome sync they're synced to your other computers by Chrome, through your Google account. The extension's developer can't see them.
-- **Each window's previous order and activity groups**, to undo the last sort and recognize groups Neat created. Neat keeps tab and group IDs, fixed activity labels and colors in `chrome.storage.session`, only on this device until you close the window or restart your browser.
+- **Each window's previous order and activity groups**, to undo the last sort, recognize groups Neat created and avoid putting tabs back after you remove them yourself. Neat keeps tab and group IDs, fixed activity labels and colors in `chrome.storage.session`, only on this device until you close the window or restart your browser.
 
 ## Permissions
 
