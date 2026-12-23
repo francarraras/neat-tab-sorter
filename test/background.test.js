@@ -87,6 +87,7 @@ globalThis.chrome = {
     tabs: {
         onCreated: event('tabs.onCreated'),
         onRemoved: event('tabs.onRemoved'),
+        onReplaced: event('tabs.onReplaced'),
         onAttached: event('tabs.onAttached'),
         onDetached: event('tabs.onDetached'),
         onUpdated: event('tabs.onUpdated'),
@@ -132,7 +133,7 @@ const badge = () => browser.badges.get(browser.activeTabId) ?? {};
 test('installing creates the menu and opens the user guide', async () => {
     fire('runtime.onInstalled', { reason: 'install' });
     await until(() => browser.menus.size === 6);
-    assert.deepEqual([...browser.menus.keys()], ['undo', 'separator', 'sortBy:title', 'sortBy:url', 'sortBy:custom', 'sortBy:lastAccessed']);
+    assert.deepEqual([...browser.menus.keys()], ['undo', 'sortBy:title', 'sortBy:url', 'sortBy:custom', 'sortBy:lastAccessed', 'sortBy:openedAt']);
     assert.equal(browser.menus.get('sortBy:url').checked, true);
     assert.deepEqual(browser.openedTabs, ['userguide.html']);
 });
@@ -190,6 +191,60 @@ test('picking a sort order from the menu saves it and sorts', async () => {
     assert.equal(browser.menus.get('sortBy:url').checked, true);
     click();
     await until(sameUrls(['https://a.com/', 'https://b.com/']));
+});
+
+async function setupDateSort(t) {
+    const session = chrome.storage.session;
+    chrome.storage.session = storageArea('session');
+    t.after(async () => {
+        chrome.storage.session = session;
+        await chrome.storage.sync.set({ sortBy: 'url' });
+    });
+    fire('runtime.onInstalled', { reason: 'update' });
+    await until(() => browser.menus.has('sortBy:openedAt'));
+}
+
+test('Date opened keeps the original date through tab replacement and forgets closed tabs', async t => {
+    await setupDateSort(t);
+    const [unknown, older, newer] = tabs(['https://a.com/', 'https://b.com/', 'https://c.com/']);
+    browser.reset([unknown, older, newer]);
+    let now = Date.UTC(2026, 0, 1);
+    t.mock.method(Date, 'now', () => now);
+    fire('tabs.onCreated', { id: 42, windowId: WINDOW_ID });
+    now += 7 * 86400000;
+    fire('tabs.onCreated', { ...newer, openerTabId: 42 }); // A duplicate already has a page.
+    fire('tabs.onReplaced', older.id, 42);
+    fire('contextMenus.onClicked', { menuItemId: 'sortBy:openedAt' }, { windowId: WINDOW_ID });
+    await until(sameUrls([newer.url, older.url, unknown.url]));
+    assert.equal(chrome.storage.sync.data.sortBy, 'openedAt');
+    undo();
+    await until(sameUrls([unknown.url, older.url, newer.url]));
+    for (const { id } of [older, newer]) fire('tabs.onRemoved', id, { windowId: WINDOW_ID });
+    await until(() => Object.keys(chrome.storage.session.data).length === 0);
+});
+
+test('restored tabs keep their order after a new tab opens during the date lookup', async t => {
+    await setupDateSort(t);
+    const [first, second, fresh] = tabs(['https://z.com/', 'https://a.com/', 'https://b.com/']);
+    browser.reset([first, second]);
+    let now = Date.UTC(2026, 0, 1);
+    t.mock.method(Date, 'now', () => now++);
+    // Restoring a window emits creation events even for pages Chrome hasn't reloaded yet.
+    fire('tabs.onCreated', { ...first, status: 'loading', pendingUrl: first.url });
+    fire('tabs.onCreated', { ...second, status: 'unloaded' });
+
+    // The initial snapshot needs no moves. It must still be retried if it's now stale.
+    const { get } = chrome.storage.session;
+    t.mock.method(chrome.storage.session, 'get', keys => {
+        browser.meta.set(fresh.id, fresh);
+        browser.strip.tabs.push({ id: fresh.id, pinned: false, groupId: -1, splitViewId: -1 });
+        fire('tabs.onCreated', { id: fresh.id, windowId: WINDOW_ID, url: '', pendingUrl: fresh.url });
+        return get(keys);
+    }, { times: 1 });
+    fire('contextMenus.onClicked', { menuItemId: 'sortBy:openedAt' }, { windowId: WINDOW_ID });
+    await until(sameUrls([fresh.url, first.url, second.url]));
+    undo();
+    await until(sameUrls([first.url, second.url, fresh.url]));
 });
 
 test('the undo shortcut works without a tab', async () => {

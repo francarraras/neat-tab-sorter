@@ -4,6 +4,10 @@ All notable changes to Neat Tab Sorter. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added
+
+- Sort by **Date opened** from the toolbar menu or Settings. Newest tabs come first even if you revisit an older one. Opening times stay on this device for the current browser session only.
+
 ## [1.1.1] - 2026-12-22
 
 ### Fixed

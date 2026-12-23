@@ -1,5 +1,6 @@
 import { forgetWindow, sortWindow, undoSort } from './engine.js';
 import { showSorted, showUndone } from './feedback.js';
+import { trackOpenTimes } from './open-times.js';
 import { loadSettings } from './settings.js';
 
 const UNDO_MENU_ID = 'undo';
@@ -9,6 +10,7 @@ const SORT_BY_MENU_TITLES = {
     url: 'Sort by URL',
     custom: 'Sort by site (custom)',
     lastAccessed: 'Sort by recently used',
+    openedAt: 'Sort by date opened',
 };
 
 // Sorts and undos run one at a time, so a double-click or a held-down shortcut can't interleave
@@ -32,6 +34,8 @@ async function undo(tab) {
     const windowId = await windowIdOf(tab);
     await showUndone(windowId, await undoSort(windowId));
 }
+
+trackOpenTimes();
 
 // Toolbar icon click, or the "Sort tabs" keyboard shortcut (_execute_action).
 chrome.action.onClicked.addListener(tab => enqueue(() => sort(tab)));
@@ -72,7 +76,6 @@ async function createMenus() {
     const { sortBy } = await loadSettings();
     await new Promise(resolve => chrome.contextMenus.removeAll(resolve));
     chrome.contextMenus.create({ id: UNDO_MENU_ID, title: 'Undo last sort', contexts: ['action'] });
-    chrome.contextMenus.create({ id: 'separator', type: 'separator', contexts: ['action'] });
     for (const [mode, title] of Object.entries(SORT_BY_MENU_TITLES)) {
         chrome.contextMenus.create({
             id: SORT_BY_MENU_PREFIX + mode,

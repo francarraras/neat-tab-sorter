@@ -22,11 +22,15 @@ try {
     worker ??= await context.waitForEvent('serviceworker');
     const extensionId = new URL(worker.url()).host;
     const page = await context.newPage();
+    await page.goto(`chrome-extension://${extensionId}/options.html`);
+    await page.locator('#sortBy-hint').waitFor();
+    await page.selectOption('#sortBy', 'openedAt');
+    await page.getByText('Saved', { exact: true }).waitFor();
     for (const [colorScheme, file] of [['light', 'screenshot-4-settings.png'], ['dark', 'screenshot-5-settings-dark.png']]) {
         await page.emulateMedia({ colorScheme });
         await page.goto(`chrome-extension://${extensionId}/options.html`);
         await page.addStyleTag({ content: 'body { zoom: 1.3 }' });
-        await page.waitForTimeout(300);
+        await page.locator('#sortBy-hint').waitFor();
         await page.screenshot({ path: path.join(root, 'store', file) });
         console.log(`Rendered store/${file}`);
     }

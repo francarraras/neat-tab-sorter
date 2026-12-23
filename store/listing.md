@@ -7,7 +7,7 @@ Everything to paste into the [developer dashboard](https://chrome.google.com/web
 Upload `dist/neat-tab-sorter-v<version>.zip` (from `npm run package`, or attached to the GitHub release). The name, summary and icon come from `src/manifest.json`:
 
 - **Name:** Neat Tab Sorter
-- **Summary** (132 characters max): Sort tabs by title, URL, site or recent use in one click. Tab groups stay intact, numbers sort naturally, and you can undo.
+- **Summary** (132 characters max): Sort tabs by title, URL, site, recent use or date opened in one click. Keep groups intact and undo the last sort.
 
 ## Store listing
 
@@ -22,11 +22,12 @@ Neat Tab Sorter puts the tabs in your window in order with one click on its tool
 • Natural order: "Episode 2" comes before "Episode 10", upper and lower case are treated the same, and unread counters like "(3) Inbox" don't make tabs jump around.
 • Pinned tabs are left alone unless you choose to sort them, and tabs in a split view are never pulled apart.
 
-FOUR WAYS TO SORT
+FIVE WAYS TO SORT
 • Title
 • URL (ignoring "https://" and "www.")
 • Custom: keeps each site's tabs together, without reordering the sites
 • Recently used: most recent first
+• Date opened: newest tabs in this browser session first, unknown dates last
 Pick one in Settings, or straight from the icon's right-click menu.
 
 ALSO
@@ -36,6 +37,7 @@ ALSO
 
 PRIVACY
 Neat Tab Sorter doesn't collect or send any data, and has no ads, analytics or remote code. It reads your tabs' titles and addresses only to sort them, on your computer.
+It remembers new tabs' IDs and opening times in memory until you close them or restart your browser.
 
 Free and open source (GPL-3.0): https://github.com/francarraras/neat-tab-sorter
 Based on Simple Tab Sorter by Peter White.
@@ -65,14 +67,14 @@ Based on Simple Tab Sorter by Peter White.
 **Single purpose description**
 
 ```text
-Neat Tab Sorter sorts the tabs in the current browser window (by title, URL, site or recent use), keeping tab groups, split views and pinned tabs intact, and can undo the last sort.
+Neat Tab Sorter sorts the tabs in the current browser window (by title, URL, site, recent use or date opened), keeping tab groups, split views and pinned tabs intact, and can undo the last sort.
 ```
 
 **Permission justifications**
 
 - **tabs:**
   ```text
-  To sort a window, the extension reads the title, URL and last-used time of each of its tabs and moves the tabs with chrome.tabs.move. This happens only on the user's device, only when they sort or undo, and the information is never stored or sent anywhere.
+  To sort a window, the extension reads the title, URL and last-used time of each of its tabs and moves the tabs with chrome.tabs.move. Titles, URLs and last-used times are never saved or sent anywhere. Tab creation and removal events let it remember when each open tab was created.
   ```
 - **tabGroups:**
   ```text
@@ -80,7 +82,7 @@ Neat Tab Sorter sorts the tabs in the current browser window (by title, URL, sit
   ```
 - **storage:**
   ```text
-  chrome.storage.sync stores the user's sort settings. chrome.storage.session keeps each window's previous tab order (tab IDs only) so a sort can be undone; it's cleared when the window closes or the browser restarts.
+  chrome.storage.sync stores the user's sort settings. chrome.storage.session keeps each window's previous tab order (tab IDs only) for Undo until the window closes, and each new tab's ID and opening time until the tab closes. Both are cleared when the browser restarts.
   ```
 - **contextMenus:**
   ```text
@@ -89,7 +91,7 @@ Neat Tab Sorter sorts the tabs in the current browser window (by title, URL, sit
 
 **Remote code:** No, I am not using remote code.
 
-**Data usage:** check **Web history** only. Tab URLs, titles and last-used times are read to sort tabs; they never leave the device, but Chrome Web Store policy asks for local-only handling to be disclosed too. Leave every other category unchecked, and check all three certifications:
+**Data usage:** check **Web history** only. Tab URLs, titles, last-used times and opening times are used to sort tabs; they never leave the device, but Chrome Web Store policy asks for local-only handling to be disclosed too. Leave every other category unchecked, and check all three certifications:
 
 - I do not sell or transfer user data to third parties, outside of the approved use cases
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose

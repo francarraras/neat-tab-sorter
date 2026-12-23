@@ -17,7 +17,7 @@
 
 ## Why you'll like it
 
-- **Your order, as the default.** Sort by title, URL, site or recent use. Pick one from the toolbar icon's right-click menu and every click and shortcut uses it from then on, synced across your computers.
+- **Your order, as the default.** Sort by title, URL, site, recent use or date opened. Pick one from the toolbar icon's right-click menu and every click and shortcut uses it from then on, synced across your computers.
 - **Fast.** It plans the whole window first, then moves only the tabs that are out of place. On a laptop, 150 shuffled tabs sort in about a tenth of a second, and sorting a window that's already sorted doesn't move a thing.
 - **Exact.** It never misses: tab groups stay intact, split views stay together, pinned tabs stay put, and "Issue #2" comes before "Issue #19". If you open, close or drag a tab mid-sort, it notices and finishes the job. And **Undo** puts every tab back exactly where it was.
 
@@ -29,8 +29,11 @@
 | **URL** | By address, ignoring `https://` and `www.` | Keeping each site's pages together |
 | **Custom (by site)** | Each site's tabs together, sites in the order they already appear | Your own site order: drag a site's first tab, then sort |
 | **Recently used** | Most recently used first | Getting back to what you were doing |
+| **Date opened** | Newest tabs first, even if you revisit an older tab | Finding the tabs you just opened |
 
-Every order compares numbers naturally and ignores upper and lower case. Tab groups always stay intact and come first, ordered by name (number them to choose: "1. Work", "2. Trip", "10. Later"), or in your own order if you prefer.
+**Date opened** uses only the openings Neat sees in this browser session. Tabs with unknown dates, including tabs restored from a previous session, come last in their existing order. Restarting the browser or reloading the extension clears the dates.
+
+Text sorts compare numbers naturally and ignore upper and lower case. Tab groups always stay intact and come first, ordered by name (number them to choose: "1. Work", "2. Trip", "10. Later"), or in your own order if you prefer.
 
 | To... | Do this |
 | --- | --- |
@@ -76,7 +79,7 @@ It works in Chrome and in other Chromium browsers, such as Edge and Brave. The U
 
 ## Privacy
 
-No data collection, no network requests, no ads and no remote code. Tabs are read only to sort them, on your computer. See the [privacy policy](PRIVACY.md).
+No data collection, no network requests, no ads and no remote code. Neat keeps each new tab's ID and opening time in memory on your computer until the tab closes or the browser restarts. See the [privacy policy](PRIVACY.md).
 
 ## Contributing
 

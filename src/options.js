@@ -5,6 +5,7 @@ const SORT_BY_HINTS = {
     url: 'Alphabetical by address, ignoring "https://" and "www.".',
     custom: 'Keeps tabs from the same site together, without reordering the sites. See "Custom sort" below.',
     lastAccessed: 'The tabs you used most recently come first.',
+    openedAt: 'Newest tabs first, unknown dates last. Dates reset when you restart the browser.',
 };
 
 const form = document.getElementById('settings');

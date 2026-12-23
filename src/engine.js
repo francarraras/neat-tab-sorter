@@ -1,4 +1,5 @@
 // Applies sort plans to real windows, and remembers each window's previous order for undo.
+import { loadOpenTimes } from './open-times.js';
 import { loadSettings } from './settings.js';
 import { planRestore, planSort } from './sort.js';
 
@@ -12,7 +13,10 @@ export async function sortWindow(windowId) {
     const settings = await loadSettings();
     return rearrange(
         windowId,
-        ({ tabs, groups }) => planSort(tabs, groups, settings),
+        async ({ tabs, groups }) => {
+            if (settings.sortBy === 'openedAt') await loadOpenTimes(tabs);
+            return planSort(tabs, groups, settings);
+        },
         // Remember the order from before the first move, so the sort can be undone.
         order => chrome.storage.session.set({ [undoKey(windowId)]: order }),
     );
@@ -48,7 +52,9 @@ async function rearrange(windowId, makePlan, beforeFirstMove) {
         const changes = watchWindow(windowId); // from before it's read, so no change is missed
         try {
             const state = await readWindow(windowId);
-            const { moves, order, movedTabs } = makePlan(state);
+            const { moves, order, movedTabs } = await makePlan(state);
+            // A tab may have opened while we read the dates, even if the old window needed no moves.
+            checkWindow(changes);
             const result = () => ({ moved, total: state.tabs.length, ms: performance.now() - start });
             if (!moves.length) return result();
             if (!started) {
@@ -119,10 +125,14 @@ async function readWindow(windowId, { tabsOnly = false } = {}) {
     return { tabs: tabs.sort((a, b) => a.index - b.index), groups };
 }
 
+function checkWindow(changes) {
+    if (changes.seen) throw new Error('The window changed while it was being sorted');
+}
+
 // Each move depends on the ones before it, so they're made strictly in order.
 async function applyMoves(moves, changes) {
     for (const move of moves) {
-        if (changes.seen) throw new Error('The window changed while it was being sorted');
+        checkWindow(changes);
         if (move.groupId !== undefined) await chrome.tabGroups.move(move.groupId, { index: move.index });
         else await chrome.tabs.move(move.tabIds.length === 1 ? move.tabIds[0] : move.tabIds, { index: move.index });
     }
