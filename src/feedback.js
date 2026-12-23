@@ -1,5 +1,4 @@
-// Briefly shows on the toolbar icon what a sort or undo did: a badge with how many tabs moved (or
-// ✓ when none had to), and the details in the icon's tooltip.
+// Show the number of tabs grouped, otherwise the number moved, with details in the tooltip.
 const SHOW_FOR_MS = 4000;
 const SORT_COLOR = '#0d9488';
 const UNDO_COLOR = '#5f6368';
@@ -7,7 +6,10 @@ const DEFAULT_TITLE = chrome.runtime.getManifest().action.default_title;
 
 const timers = new Map(); // tab id -> timer that clears its badge
 
-export function showSorted(windowId, { moved, total, ms }) {
+export function showSorted(windowId, { moved, regrouped, total, ms }) {
+    if (regrouped) {
+        return show(windowId, count(regrouped), SORT_COLOR, `Sorted: grouped ${tabs(regrouped)} by activity in ${duration(ms)}. Right-click to undo.`);
+    }
     return moved
         ? show(windowId, count(moved), SORT_COLOR, `Sorted: moved ${moved} of ${tabs(total)} in ${duration(ms)}. Right-click to undo.`)
         : show(windowId, '✓', SORT_COLOR, `Already sorted: none of the ${tabs(total)} needed to move.`);
@@ -15,6 +17,9 @@ export function showSorted(windowId, { moved, total, ms }) {
 
 export function showUndone(windowId, result) {
     if (!result) return show(windowId, '–', UNDO_COLOR, 'Nothing to undo in this window.');
+    if (result.regrouped) {
+        return show(windowId, count(result.regrouped), UNDO_COLOR, `Undone: ungrouped ${tabs(result.regrouped)} and restored the tab order.`);
+    }
     return result.moved
         ? show(windowId, count(result.moved), UNDO_COLOR, `Undone: moved ${tabs(result.moved)} back.`)
         : show(windowId, '✓', UNDO_COLOR, 'Undone: the tabs were already back in place.');

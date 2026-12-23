@@ -18,6 +18,7 @@
 ## Why you'll like it
 
 - **Your order, as the default.** Sort by title, URL, site, recent use or date opened. Pick one from the toolbar icon's right-click menu and every click and shortcut uses it from then on, synced across your computers.
+- **Group by activity.** Turn on **Settings → Tab groups → Group tabs by activity** to bring related pages from different sites together when you sort. Flights and hotels can go into **Travel**, product comparisons into **Shopping**, and code and documentation into **Development**.
 - **Fast.** It plans the whole window first, then moves only the tabs that are out of place. On a laptop, 150 shuffled tabs sort in about a tenth of a second, and sorting a window that's already sorted doesn't move a thing.
 - **Exact.** It never misses: tab groups stay intact, split views stay together, pinned tabs stay put, and "Issue #2" comes before "Issue #19". If you open, close or drag a tab mid-sort, it notices and finishes the job. And **Undo** puts every tab back exactly where it was.
 
@@ -38,10 +39,16 @@ Text sorts compare numbers naturally and ignore upper and lower case. Tab groups
 | To... | Do this |
 | --- | --- |
 | Sort the current window | Click the toolbar icon, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> |
-| See what a sort did | Look at the icon: for a few seconds it shows how many tabs moved (✓ if none had to). Hover it for details |
+| See what a sort did | The icon shows how many tabs were grouped, otherwise how many moved (✓ for no change). Hover for details |
 | Undo the last sort | Right-click the icon, then **Undo last sort** (or give it a shortcut) |
 | Change your default order | Right-click the icon and pick an order (it sorts right away), or open the settings |
 | Change the shortcuts | Go to `chrome://extensions/shortcuts` |
+
+## Activity groups
+
+Off by default. Neat looks for clear English title cues and a few specialist sites, not just the same domain. Two or more matches make a new Chrome group. Uncertain pages stay loose. Pinned tabs, split views and existing group members are never pulled into another group.
+
+Later sorts can add a single match to a group Neat created in that window during this browser session. Neat won't take over a handmade group with the same name. Rename, recolor or share a group to manage it yourself. **Undo last sort** reverses that sort's additions to groups Neat still manages and restores the previous tab order.
 
 ## How it never misses
 
@@ -79,7 +86,7 @@ It works in Chrome and in other Chromium browsers, such as Edge and Brave. The U
 
 ## Privacy
 
-No data collection, no network requests, no ads and no remote code. Neat keeps each new tab's ID and opening time in memory on your computer until the tab closes or the browser restarts. See the [privacy policy](PRIVACY.md).
+Matching happens locally. No data collection, network requests, ads or remote code. Chrome may save and sync native groups according to your browser settings. See the [privacy policy](PRIVACY.md).
 
 ## Contributing
 

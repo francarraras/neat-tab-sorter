@@ -16,7 +16,8 @@ Upload `dist/neat-tab-sorter-v<version>.zip` (from `npm run package`, or attache
 ```text
 Neat Tab Sorter puts the tabs in your window in order with one click on its toolbar icon, or with Alt+Shift+S.
 
-• Only moves what's out of place: re-sorting a sorted window changes nothing, and big windows sort in a blink. The icon shows you how many tabs moved.
+• Only moves what's out of place: re-sorting a sorted window changes nothing. The icon shows how many tabs were grouped, otherwise how many moved.
+• Optional: turn on Group tabs by activity in Settings to create Travel, Shopping and Development groups across sites. A new group needs two clear matches. Uncertain tabs stay loose.
 • Tab groups stay intact. Groups come first, ordered by name (number them "1. Work", "2. Trip", "10. Later" to choose their order), or keep your own group order.
 • Undo: right-click the icon and choose "Undo last sort" to put every tab back where it was.
 • Natural order: "Episode 2" comes before "Episode 10", upper and lower case are treated the same, and unread counters like "(3) Inbox" don't make tabs jump around.
@@ -31,12 +32,12 @@ FIVE WAYS TO SORT
 Pick one in Settings, or straight from the icon's right-click menu.
 
 ALSO
-• Only the window you're in is sorted, and tabs are only ever moved: nothing is closed, reloaded, ungrouped or unpinned.
+• Only the window you're in is sorted. Nothing is closed, reloaded or unpinned. Undo reverses the last sort's additions to groups Neat still manages.
 • Works with tab suspenders based on The Great Suspender, such as The Marvellous Suspender: suspended tabs are sorted by their real address, or grouped together if you prefer.
 • Settings save automatically, sync with your browser profile, and follow your system's light or dark mode.
 
 PRIVACY
-Neat Tab Sorter doesn't collect or send any data, and has no ads, analytics or remote code. It reads your tabs' titles and addresses only to sort them, on your computer.
+Neat Tab Sorter doesn't collect or send any data, and has no ads, analytics or remote code. Sorting and grouping happen on your computer. Chrome may save and sync native tab groups.
 It remembers new tabs' IDs and opening times in memory until you close them or restart your browser.
 
 Free and open source (GPL-3.0): https://github.com/francarraras/neat-tab-sorter
@@ -67,22 +68,22 @@ Based on Simple Tab Sorter by Peter White.
 **Single purpose description**
 
 ```text
-Neat Tab Sorter sorts the tabs in the current browser window (by title, URL, site, recent use or date opened), keeping tab groups, split views and pinned tabs intact, and can undo the last sort.
+Neat Tab Sorter sorts the current window by title, URL, site, recent use or date opened, optionally grouping related tabs. It keeps existing groups, split views and pinned tabs intact and can undo the last sort.
 ```
 
 **Permission justifications**
 
 - **tabs:**
   ```text
-  To sort a window, the extension reads the title, URL and last-used time of each of its tabs and moves the tabs with chrome.tabs.move. Titles, URLs and last-used times are never saved or sent anywhere. Tab creation and removal events let it remember when each open tab was created.
+  The extension reads titles, URLs and last-used times to sort tabs and optionally group matches. It moves tabs with chrome.tabs.move, groups matches with chrome.tabs.group and undoes additions with chrome.tabs.ungroup. Neat never stores or sends page titles, addresses or last-used times. Tab events let it remember when each tab was opened.
   ```
 - **tabGroups:**
   ```text
-  Reads tab group names to put groups in order, and moves whole groups with chrome.tabGroups.move so a group is never split apart.
+  Identifies groups, names and colors newly created activity groups, and moves groups as a whole without splitting them.
   ```
 - **storage:**
   ```text
-  chrome.storage.sync stores the user's sort settings. chrome.storage.session keeps each window's previous tab order (tab IDs only) for Undo until the window closes, and each new tab's ID and opening time until the tab closes. Both are cleared when the browser restarts.
+  chrome.storage.sync stores settings. chrome.storage.session keeps the previous order and activity group details (tab and group IDs, fixed labels and colors) until the window closes, and each new tab's ID and opening time until the tab closes. Session data clears on browser restart.
   ```
 - **contextMenus:**
   ```text
@@ -91,7 +92,7 @@ Neat Tab Sorter sorts the tabs in the current browser window (by title, URL, sit
 
 **Remote code:** No, I am not using remote code.
 
-**Data usage:** check **Web history** only. Tab URLs, titles, last-used times and opening times are used to sort tabs; they never leave the device, but Chrome Web Store policy asks for local-only handling to be disclosed too. Leave every other category unchecked, and check all three certifications:
+**Data usage:** check **Web history** only. Neat processes tab URLs, titles, last-used times and opening times locally for sorting and grouping. Chrome Web Store policy asks for local-only handling to be disclosed too. Leave every other category unchecked, and check all three certifications:
 
 - I do not sell or transfer user data to third parties, outside of the approved use cases
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose
