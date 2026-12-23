@@ -6,13 +6,21 @@ const DEFAULT_TITLE = chrome.runtime.getManifest().action.default_title;
 
 const timers = new Map(); // tab id -> timer that clears its badge
 
-export function showSorted(windowId, { moved, regrouped, total, ms }) {
+export async function showSorted(windowId, { moved, regrouped, total, ms, groupByActivity }) {
+    let title;
     if (regrouped) {
-        return show(windowId, count(regrouped), SORT_COLOR, `Sorted: grouped ${tabs(regrouped)} by activity in ${duration(ms)}. Right-click to undo.`);
+        title = `Sorted: grouped ${tabs(regrouped)} by activity in ${duration(ms)}. Right-click the Neat icon to undo.`;
+    } else if (groupByActivity) {
+        title = 'No new activity matches. A new group needs two ungrouped tabs for the same activity.';
+        if (moved) title += ` Moved ${tabs(moved)}. Right-click the Neat icon to undo.`;
+    } else {
+        title = moved
+            ? `Sorted: moved ${moved} of ${tabs(total)} in ${duration(ms)}. Right-click to undo.`
+            : `Already sorted: none of the ${tabs(total)} needed to move.`;
     }
-    return moved
-        ? show(windowId, count(moved), SORT_COLOR, `Sorted: moved ${moved} of ${tabs(total)} in ${duration(ms)}. Right-click to undo.`)
-        : show(windowId, '✓', SORT_COLOR, `Already sorted: none of the ${tabs(total)} needed to move.`);
+    const changed = regrouped || moved;
+    await show(windowId, changed ? count(changed) : '✓', SORT_COLOR, title);
+    return title;
 }
 
 export function showUndone(windowId, result) {

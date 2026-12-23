@@ -17,8 +17,9 @@ const SORT_BY_MENU_TITLES = {
 // two runs in the same window.
 let queue = Promise.resolve();
 function enqueue(task) {
-    queue = queue.then(task).catch(error => console.error('Neat Tab Sorter:', error));
-    return queue;
+    const result = queue.then(task);
+    queue = result.catch(error => console.error('Neat Tab Sorter:', error));
+    return result;
 }
 
 async function windowIdOf(tab) {
@@ -27,7 +28,7 @@ async function windowIdOf(tab) {
 
 async function sort(tab) {
     const windowId = await windowIdOf(tab);
-    await showSorted(windowId, await sortWindow(windowId));
+    return showSorted(windowId, await sortWindow(windowId));
 }
 
 async function undo(tab) {
@@ -39,6 +40,14 @@ trackOpenTimes();
 
 // Toolbar icon click, or the "Sort tabs" keyboard shortcut (_execute_action).
 chrome.action.onClicked.addListener(tab => enqueue(() => sort(tab)));
+
+// Settings runs the same queued sort. Only the sender's window is in scope,
+// never the last focused window or one chosen by a synced preference.
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+    if (message !== 'sort-this-window' || !sender.tab) return;
+    enqueue(() => sort(sender.tab)).then(respond, error => respond(`Couldn't sort: ${error.message}`));
+    return true; // Keep the response channel open until the sort finishes.
+});
 
 chrome.commands.onCommand.addListener((command, tab) => {
     if (command === 'undo-sort') enqueue(() => undo(tab));

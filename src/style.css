@@ -235,6 +235,17 @@ h2 + .check { padding-top: 0; border-top: 0; }
     font-size: 13.5px;
 }
 
+#activity-actions { margin: 0 0 12px 30px; }
+
+#sort-now {
+    color: var(--link);
+    background: var(--accent-soft);
+    border-color: var(--link);
+}
+
+#sort-now:hover { text-decoration: underline; }
+#sort-now:disabled { opacity: 0.65; cursor: progress; }
+
 .shortcuts {
     display: grid;
     grid-template-columns: 1fr auto;

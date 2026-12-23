@@ -475,6 +475,56 @@ test('Undo survives a blocked group name and a separate interruption restoring t
     assert.equal(report.again.regrouped, 2);
 });
 
+test('Settings: opt-in is safe, the button groups this window and explains a missing match', async t => {
+    const [settings, win] = await Promise.all([
+        context.waitForEvent('page'),
+        inExtension(() => chrome.windows.create({ url: chrome.runtime.getURL('options.html'), focused: false })),
+    ]);
+    try {
+        await settings.waitForURL(`chrome-extension://${extensionId}/options.html`);
+        const checkbox = settings.getByRole('checkbox', { name: 'Group tabs by activity' });
+        const sort = settings.getByRole('button', { name: 'Sort and group this window' });
+        const other = await inExtension(async urls => {
+            const { id } = await chrome.windows.create({ url: urls, focused: true });
+            await loaded(id);
+            return { id, before: await snapshot(id) };
+        }, [url('z', '/', 'Flights to Seoul'), url('a', '/', 'Hotels in Seoul')]);
+        t.after(() => inExtension(id => chrome.windows.remove(id), other.id));
+        const add = url => inExtension(async ({ id, url }) => {
+            await chrome.tabs.create({ windowId: id, url, active: false });
+            await loaded(id);
+            return snapshot(id);
+        }, { id: win.id, url });
+        const before = await add(url('a', '/', 'Flights to Lima'));
+        assert.equal(await sort.isVisible(), false);
+        await checkbox.check();
+        await sort.waitFor();
+        assert.deepEqual(await inExtension(id => snapshot(id), win.id), before);
+        await sort.click();
+        await settings.getByText(/No new activity matches/).waitFor();
+        assert.match(await settings.locator('#activity-result').innerText(), /two ungrouped tabs/);
+        assert.deepEqual(await inExtension(id => chrome.tabGroups.query({ windowId: id }), win.id), []);
+
+        const pair = await add(url('b', '/', 'Hotels in Lima'));
+        await sort.press('Enter');
+        await settings.getByText(/grouped 2 tabs by activity/).waitFor();
+        const groups = await inExtension(id => chrome.tabGroups.query({ windowId: id }), win.id);
+        assert.deepEqual(groups.map(group => group.title), ['Travel']);
+        assert.deepEqual(await inExtension(id => snapshot(id), other.id), other.before);
+        await sort.click();
+        await settings.getByText(/No new activity matches/).waitFor();
+        await checkbox.uncheck();
+        await sort.waitFor({ state: 'hidden' });
+        const restored = await inExtension(async id => { await engine.undoSort(id); return snapshot(id); }, win.id);
+        assert.deepEqual(restored, pair);
+    } finally {
+        await inExtension(async id => {
+            await chrome.windows.remove(id);
+            await chrome.storage.sync.clear();
+        }, win.id);
+    }
+});
+
 test('the settings page saves changes and disables custom-only settings', async () => {
     await page.goto(`chrome-extension://${extensionId}/options.html`);
     await inExtensionUntil(() => document.getElementById('sortBy')?.value === 'url');
