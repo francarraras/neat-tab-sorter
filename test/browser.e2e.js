@@ -356,6 +356,99 @@ test('activity groups: opt in by keyboard, keep manual groups and splits, undo e
     assert.deepEqual(report.restored, report.before);
 });
 
+test('two projects on the same sites stay separate and private through a repeat sort and Undo', async () => {
+    const kestrel = ['Cobalt Kestrel — API docs', 'Issue #17 — Cobalt Kestrel', 'Cobalt Kestrel field research'];
+    const beacon = ['Juniper Beacon — API docs', 'Issue #23 — Juniper Beacon', 'Juniper Beacon field research'];
+    const bridge = 'Cobalt Kestrel vs Juniper Beacon';
+    const note = 'Cobalt Kestrel — private notes';
+    const report = await inExtension(async urls => {
+        const win = await chrome.windows.create({ url: urls, focused: false });
+        try {
+            await chrome.storage.sync.set({ groupByActivity: true });
+            const [first] = await loaded(win.id);
+            const manual = await chrome.tabs.group({ tabIds: first.id, createProperties: { windowId: win.id } });
+            await chrome.tabGroups.update(manual, { title: 'Topic 1', color: 'red' });
+            const before = await snapshot(win.id);
+            await engine.sortWindow(win.id);
+            const sorted = await snapshot(win.id);
+            const groups = await chrome.tabGroups.query({ windowId: win.id });
+            const stored = await Promise.all([
+                chrome.storage.session.get(null), chrome.storage.local.get(null), chrome.storage.sync.get(null),
+            ]);
+            const again = await engine.sortWindow(win.id);
+            const repeated = await snapshot(win.id);
+            await engine.undoSort(win.id);
+            return { before, manual, sorted, groups, stored, again, repeated, restored: await snapshot(win.id) };
+        } finally {
+            await chrome.windows.remove(win.id);
+            await chrome.storage.sync.clear();
+        }
+    }, [
+        url('notes', '/', note), url('issues', '/', beacon[1]), url('docs', '/', kestrel[0]),
+        url('research', '/', beacon[2]), url('compare', '/', bridge), url('issues', '/', kestrel[1]),
+        url('research', '/', kestrel[2]), url('docs', '/', beacon[0]),
+    ]);
+    const { sorted, groups, manual } = report;
+    const members = id => titles(sorted.filter(tab => tab.groupId === id));
+    const handmade = groups.find(group => group.id === manual);
+    assert.equal(handmade.title, 'Topic 1');
+    assert.equal(handmade.color, 'red');
+    assert.deepEqual(members(manual), [note]);
+    assert.deepEqual(members(-1), [bridge]);
+    for (const project of [kestrel, beacon]) {
+        const docs = sorted.find(tab => tab.title === project[0]);
+        assert.deepEqual(members(docs.groupId), project);
+    }
+    const topics = groups.filter(group => group.id !== manual);
+    assert.equal(topics.length, 2);
+    for (const topic of topics) assert.match(topic.title, /^Topic [1-9]\d*$/);
+    assert.notEqual(topics[0].title, topics[1].title);
+    assert.notEqual(topics[0].color, topics[1].color);
+    assert.doesNotMatch(JSON.stringify(report.stored), /cobalt|kestrel|juniper|beacon/i);
+    assert.equal(report.again.regrouped, 0);
+    assert.equal(report.again.moved, 0);
+    assert.deepEqual(report.repeated, sorted);
+    assert.deepEqual(report.restored, report.before);
+});
+
+test('one later match joins the right project, not a handmade copy, and Undo spares earlier members', async () => {
+    const report = await inExtension(async urls => {
+        const win = await chrome.windows.create({ url: urls.slice(0, -1), focused: false });
+        try {
+            await chrome.storage.sync.set({ groupByActivity: true });
+            const [note, other, target] = await loaded(win.id);
+            const manual = await chrome.tabs.group({ tabIds: note.id, createProperties: { windowId: win.id } });
+            await engine.sortWindow(win.id);
+            const { groupId } = await chrome.tabs.get(target.id);
+            const { title, color } = await chrome.tabGroups.get(groupId);
+            await chrome.tabGroups.update(manual, { title, color });
+
+            const later = await chrome.tabs.create({ windowId: win.id, url: urls.at(-1), active: false });
+            await loaded(win.id);
+            const before = await snapshot(win.id);
+            await engine.sortWindow(win.id);
+            const joined = await snapshot(win.id);
+            await engine.undoSort(win.id);
+            return { before, joined, manual, other: other.id, groupId, later: later.id, restored: await snapshot(win.id) };
+        } finally {
+            await chrome.windows.remove(win.id);
+            await chrome.storage.sync.clear();
+        }
+    }, [
+        url('notes', '/', 'Juniper Beacon — my notes'),
+        url('docs', '/', 'Cobalt Kestrel docs'), url('docs', '/', 'Juniper Beacon docs'),
+        url('issues', '/', 'Issue #17 — Cobalt Kestrel'), url('issues', '/', 'Issue #23 — Juniper Beacon'),
+        url('research', '/', 'Juniper Beacon field research'),
+    ]);
+    const original = membership(report.before);
+    assert.notEqual(report.groupId, report.manual);
+    assert.notEqual(original[report.other], -1);
+    assert.notEqual(original[report.other], report.groupId);
+    assert.equal(original[report.later], -1);
+    assert.deepEqual(membership(report.joined), { ...original, [report.later]: report.groupId });
+    assert.deepEqual(report.restored, report.before);
+});
+
 test('a later match joins only a Neat group; undo spares earlier members and manual additions', async () => {
     const report = await inExtension(async urls => {
         const win = await chrome.windows.create({ url: urls.slice(0, 2), focused: false });
