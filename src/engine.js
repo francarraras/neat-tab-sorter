@@ -13,8 +13,9 @@ const activityKey = windowId => `activities:${windowId}`;
 /** Sorts a window. Reports tab moves and changes of group membership separately. */
 export async function sortWindow(windowId) {
     const settings = await loadSettings();
+    const activity = settings.groupByActivity && chrome.tabGroups ? await activityGrouper(windowId) : null;
     const result = await rearrange(windowId, {
-        regroup: settings.groupByActivity && chrome.tabGroups && await activityGrouper(windowId),
+        regroup: activity?.regroup,
         makePlan: async ({ tabs, groups }) => {
             if (settings.sortBy === 'openedAt') await loadOpenTimes(tabs);
             return planSort(tabs, groups, settings);
@@ -23,6 +24,7 @@ export async function sortWindow(windowId) {
         beforeFirstMove: order => chrome.storage.session.set({ [undoKey(windowId)]: { order } }),
     });
     result.groupByActivity = settings.groupByActivity;
+    result.groupNames = activity?.names();
     return result;
 }
 
@@ -81,7 +83,14 @@ async function activityGrouper(windowId) {
     const save = () => chrome.storage.session.set({ [undoKey(windowId)]: undo, [key]: history });
     let pending;
 
-    return async ({ tabs, groups }) => {
+    // Report only Neat's labels. On a repeat click, show the groups we
+    // still manage so "nothing new" isn't mistaken for "nothing grouped".
+    return {
+        regroup,
+        names: () => (undo.additions.length ? undo.additions : history.groups).map(entry => entry.title),
+    };
+
+    async function regroup({ tabs, groups }) {
         if (!pending) {
             history.groups = history.groups.filter(entry => stillOurs(groups, entry));
             const next = planActivityGroups(tabs, { existing: history.groups, placed, groups }).find(match =>
@@ -125,7 +134,7 @@ async function activityGrouper(windowId) {
         await save();
         pending = null;
         return count;
-    };
+    }
 }
 
 // Leave later arrivals alone. A tab may have closed, joined a split or been moved

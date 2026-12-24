@@ -15,6 +15,12 @@ const TECH_REFERENCE = /\b(?:api|developer|javascript|typescript|python) (?:refe
 const DEVELOPMENT = /\b(?:pull requests?|code review|mdn web docs|stack overflow)\b/i;
 const DEVELOPER_SITE = /(?:^|\.)(?:github\.com|stackoverflow\.com|developer\.mozilla\.org)$/;
 
+// Match the actual social apps, not arbitrary subdomains, links or mentions in a title.
+const SOCIAL_SITES = new Set([
+    'x.com', 'twitter.com', 'mobile.twitter.com', 'bsky.app', 'threads.net', 'threads.com',
+    'reddit.com', 'old.reddit.com', 'facebook.com', 'm.facebook.com', 'instagram.com', 'linkedin.com',
+]);
+
 function shoppingIntent(title, host) {
     if (SHOPPING.test(title)) return true;
     const product = PRODUCT.exec(title);
@@ -41,6 +47,7 @@ export function planActivityGroups(tabs, { existing = [], placed, groups = [] } 
     const travel = { title: 'Travel', color: 'blue', tabIds: [] };
     const shopping = { title: 'Shopping', color: 'green', tabIds: [] };
     const development = { title: 'Development', color: 'purple', tabIds: [] };
+    const social = { title: 'Social', color: 'pink', tabIds: [] };
     const managed = new Map(existing.filter(group => group.title.startsWith('Topic ')).map(group => [group.id, group]));
     const pages = [];
 
@@ -60,7 +67,12 @@ export function planActivityGroups(tabs, { existing = [], placed, groups = [] } 
 
         // Never resolve conflicting signals by rule order.
         if (isTravel + isShopping + isDevelopment > 1) continue;
-        const activity = isTravel ? travel : isShopping ? shopping : isDevelopment ? development : null;
+        // A social site is a fallback, not a reason to discard a clearer match.
+        let activity = null;
+        if (isTravel) activity = travel;
+        else if (isShopping) activity = shopping;
+        else if (isDevelopment) activity = development;
+        else if (SOCIAL_SITES.has(host)) activity = social;
         pages.push({ id: tab.id, title, site: topicSite(host), owner, activity });
     }
 
@@ -68,7 +80,7 @@ export function planActivityGroups(tabs, { existing = [], placed, groups = [] } 
     for (const page of pages) {
         if (!page.owner && !page.claimed) page.activity?.tabIds.push(page.id);
     }
-    for (const activity of [travel, shopping, development]) {
+    for (const activity of [travel, shopping, development, social]) {
         const count = activity.tabIds.length;
         if (count >= 2 || (count === 1 && existing.some(group => group.title === activity.title))) plans.push(activity);
     }

@@ -6,12 +6,14 @@ const DEFAULT_TITLE = chrome.runtime.getManifest().action.default_title;
 
 const timers = new Map(); // tab id -> timer that clears its badge
 
-export async function showSorted(windowId, { moved, regrouped, total, ms, groupByActivity }) {
+export async function showSorted(windowId, { moved, regrouped, total, ms, groupByActivity, groupNames }) {
     let title;
     if (regrouped) {
-        title = `Sorted: grouped ${tabs(regrouped)} by activity in ${duration(ms)}. Right-click the Neat icon to undo.`;
+        title = `${groupNames.join(', ')}: grouped ${tabs(regrouped)} by activity in ${duration(ms)}. Right-click the Neat icon to undo.`;
     } else if (groupByActivity) {
-        title = 'No new activity matches. A new group needs two ungrouped tabs for the same activity.';
+        if (!groupNames) title = 'Tab groups are unavailable in this browser.';
+        else if (groupNames.length) title = `No new activity matches. Already grouped: ${groupNames.join(', ')}.`;
+        else title = 'No new activity matches in this window. A new group needs two ungrouped tabs for the same activity, like two posts on X.';
         if (moved) title += ` Moved ${tabs(moved)}. Right-click the Neat icon to undo.`;
     } else {
         title = moved

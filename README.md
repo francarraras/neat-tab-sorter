@@ -50,7 +50,7 @@ The checkbox saves your preference without rearranging tabs. Choose **Sort and g
 
 Off by default. Neat looks for distinctive names or phrases in tab titles on different sites. For example, “North Star docs” and “North Star benchmarks” can go into **Topic 1**, while pages about coral reefs go into **Topic 2**. A page matching both stays loose. Matching runs locally. Neat numbers these groups instead of copying words from your tabs into names that Chrome may sync.
 
-For other tabs, English title cues and a few specialist sites can still identify **Travel**, **Shopping** and **Development**. A new group needs at least two clear matches. Pinned tabs, split views and existing group members are never pulled into another group.
+For other tabs, Neat recognizes **Travel**, **Shopping**, **Development** and **Social**. A new group needs at least two clear matches. Two posts on X, for example, can start **Social** even if you have no other sites open. The result names the groups that got tabs. Pinned tabs, split views and existing group members are never pulled into another group.
 
 Later sorts can add a single match to a group Neat created in that window during this browser session. Neat won't take over a handmade group with the same name. Rename, recolor or share a group to manage it yourself. Tabs you take out stay out in that window for the session. **Undo last sort** reverses that sort's additions to groups Neat still manages and restores the previous tab order.
 

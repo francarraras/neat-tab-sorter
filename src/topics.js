@@ -1,6 +1,6 @@
 // Only the plan leaves this module. Neither title words nor a fingerprint of them
 // belongs in storage or in a Chrome group name (which Chrome can sync).
-const COLORS = ['cyan', 'orange', 'pink', 'yellow', 'red', 'grey'];
+const COLORS = ['cyan', 'orange', 'yellow', 'red', 'grey'];
 
 // Common title furniture is not evidence that two pages are about the same thing.
 const GENERIC = new Set(`
@@ -61,7 +61,8 @@ function distinctTopic(pages) {
     if (!crossesSites(pages)) return false;
     const activity = pages[0].activity;
     // A destination or product alone doesn't replace Travel or Shopping.
-    return !activity || activity.title === 'Development' || pages.some(page => page.activity !== activity);
+    if (activity?.title !== 'Travel' && activity?.title !== 'Shopping') return true;
+    return pages.some(page => page.activity !== activity);
 }
 
 function confirmsName({ signals }, pages) {

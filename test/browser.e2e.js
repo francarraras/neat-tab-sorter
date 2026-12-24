@@ -67,7 +67,9 @@ before(async () => {
     context = await chromium.launchPersistentContext('', {
         channel: 'chromium',
         headless: true,
-        args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`],
+        // Fail locally if the Social fixture ever misses a request.
+        args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`,
+            '--host-resolver-rules=MAP x.com ~NOTFOUND'],
     });
     context.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     context.on('weberror', error => errors.push(String(error.error())));
@@ -614,6 +616,61 @@ test('Settings: opt-in is safe, the button groups this window and explains a mis
             await chrome.windows.remove(id);
             await chrome.storage.sync.clear();
         }, win.id);
+    }
+});
+
+test('Settings: eight unrelated X tabs form one Social group, repeat is stable and Undo restores the window', async () => {
+    const handles = ['willow', 'quartz', 'otter', 'dune', 'lantern', 'wren', 'maple', 'coral'];
+    const urls = handles.map(handle => `https://x.com/${handle}`);
+    const pattern = 'https://x.com/**';
+    const serve = route => route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><title>${new URL(route.request().url()).pathname.slice(1)} / X</title>`,
+    });
+    const [settings, win] = await Promise.all([
+        context.waitForEvent('page'),
+        inExtension(() => chrome.windows.create({ url: chrome.runtime.getURL('options.html'), focused: false })),
+    ]);
+    try {
+        await context.route(pattern, serve);
+        await settings.waitForURL(`chrome-extension://${extensionId}/options.html`);
+        // The initial navigation of chrome.tabs.create can race Playwright's
+        // attachment. Wait for a blank page first so interception is active.
+        for (const url of urls) {
+            const [post] = await Promise.all([
+                context.waitForEvent('page'),
+                inExtension(windowId => chrome.tabs.create({ windowId, url: 'about:blank', active: false }), win.id),
+            ]);
+            await post.goto(url);
+        }
+        const before = await inExtension(id => snapshot(id), win.id);
+        assert.deepEqual(titles(before).slice(1), handles.map(handle => `${handle} / X`));
+
+        const sort = settings.getByRole('button', { name: 'Sort and group this window' });
+        const result = settings.locator('#activity-result');
+        const state = () => inExtension(async id => ({
+            groups: await chrome.tabGroups.query({ windowId: id }),
+            tabs: await snapshot(id),
+        }), win.id);
+        await settings.getByRole('checkbox', { name: 'Group tabs by activity' }).check();
+        await sort.click();
+        await result.filter({ hasText: /\bSocial\b/ }).waitFor();
+        const grouped = await state();
+        assert.deepEqual(grouped.groups.map(group => group.title), ['Social']);
+        const members = grouped.tabs.filter(tab => tab.groupId === grouped.groups[0].id);
+        assert.deepEqual(members.map(tab => tab.url).sort(), urls.sort());
+
+        await sort.click();
+        await result.filter({ hasText: /Already grouped: Social/ }).waitFor();
+        assert.deepEqual(await state(), grouped);
+        const restored = await inExtension(async id => { await engine.undoSort(id); return snapshot(id); }, win.id);
+        assert.deepEqual(restored, before);
+    } finally {
+        await inExtension(async id => {
+            await chrome.windows.remove(id);
+            await chrome.storage.sync.clear();
+        }, win.id);
+        await context.unroute(pattern, serve);
     }
 });
 

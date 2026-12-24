@@ -17,7 +17,7 @@ Upload `dist/neat-tab-sorter-v<version>.zip` (from `npm run package`, or attache
 Neat Tab Sorter puts the tabs in your window in order with one click on its toolbar icon, or with Alt+Shift+S.
 
 • Only moves what's out of place: re-sorting a sorted window changes nothing. The icon shows how many tabs were grouped, otherwise how many moved.
-• Optional: turn on Group tabs by activity in Settings to group tabs about the same project or topic across sites. Neat also recognizes Travel, Shopping and Development. A new group needs two clear matches. Uncertain tabs stay loose.
+• Optional: turn on Group tabs by activity in Settings to group tabs about the same project or topic across sites. Neat also recognizes Travel, Shopping, Development and Social. A new group needs two clear matches. Uncertain tabs stay loose.
 • Tab groups stay intact. Groups come first, ordered by name (number them "1. Work", "2. Trip", "10. Later" to choose their order), or keep your own group order.
 • Undo: right-click the icon and choose "Undo last sort" to put every tab back where it was.
 • Natural order: "Episode 2" comes before "Episode 10", upper and lower case are treated the same, and unread counters like "(3) Inbox" don't make tabs jump around.
