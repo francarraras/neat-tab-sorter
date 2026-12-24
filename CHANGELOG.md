@@ -10,6 +10,7 @@ All notable changes to Neat Tab Sorter. The format follows [Keep a Changelog](ht
 - Turn on **Group tabs by activity** in Settings to group matching pages across sites into Travel, Shopping or Development when you sort. Undo reverses the last sort's additions without taking over handmade groups.
 - Run **Sort and group this window** directly from Settings. Neat now tells you when no new activity matches were found.
 - Separate projects and topics across sites when grouping by activity. Neat looks for shared names or phrases in tab titles and uses numbered groups such as **Topic 1** so the names don't reveal what you're working on.
+- Group social tabs under **Social**, even if they're all on X. Settings and the toolbar tooltip now name the groups that got tabs.
 
 ## [1.1.1] - 2026-12-22
 

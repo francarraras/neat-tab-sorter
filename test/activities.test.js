@@ -158,6 +158,34 @@ test('a two-word destination is still Travel, not a new topic', () => {
     assert.deepEqual(plans.map(({ title, tabIds }) => [title, tabIds]), [['Travel', [1, 2]]]);
 });
 
+test('a cross-site topic and a clear activity take precedence over Social', () => {
+    const plans = planActivityGroups([
+        tab(1, 'Coral reef restoration', { url: 'https://x.com/' }),
+        tab(2, 'Coral reef monitoring', { url: 'https://www.reddit.com/' }),
+        tab(3, 'Flights to Madrid', { url: 'https://x.com/' }),
+        tab(4, 'Hotels in Madrid', { url: 'https://rooms.test/' }),
+        tab(5, 'Home / X', { url: 'https://x.com/home' }),
+        tab(6, 'A walk in the park', { url: 'https://x.com/park/status/11' }),
+        tab(7, 'Coral reef vs solar storm', { url: 'https://x.com/' }),
+        tab(8, 'Solar storm forecast', { url: 'https://space.test/' }),
+        tab(9, 'Solar storm images', { url: 'https://science.test/' }),
+    ]);
+    assert.deepEqual(Object.fromEntries(plans.map(({ title, tabIds }) => [title, tabIds])), {
+        'Topic 1': [1, 2], 'Topic 2': [8, 9], Travel: [3, 4], Social: [5, 6],
+    });
+});
+
+test('an existing Social group accepts one loose tab but not a manual removal or lookalike', () => {
+    const existing = [{ id: 4, title: 'Social', color: 'pink' }];
+    const pages = [
+        'https://x.com/', 'https://mobile.twitter.com/', 'https://x.com.example.test/',
+        'https://x.com@example.test/', 'https://notx.com/', 'https://example.test/x.com',
+    ].map((url, id) => tab(id, 'Home / X', { url }));
+    const placed = new Map([[0, 4]]);
+    assert.deepEqual(planActivityGroups(pages, { placed }), []);
+    assert.deepEqual(planActivityGroups(pages, { placed, existing }).map(group => group.tabIds), [[1]]);
+});
+
 test('weak words, partial matches and URL keywords do not join otherwise eligible tabs', () => {
     assert.deepEqual(planActivityGroups([
         tab(1, 'Oslo hotels'),
