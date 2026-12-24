@@ -67,7 +67,9 @@ before(async () => {
     context = await chromium.launchPersistentContext('', {
         channel: 'chromium',
         headless: true,
-        args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`],
+        // Fail locally if the Social fixture ever misses a request.
+        args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`,
+            '--host-resolver-rules=MAP x.com ~NOTFOUND'],
     });
     context.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     context.on('weberror', error => errors.push(String(error.error())));
@@ -632,11 +634,16 @@ test('Settings: eight unrelated X tabs form one Social group, repeat is stable a
     try {
         await context.route(pattern, serve);
         await settings.waitForURL(`chrome-extension://${extensionId}/options.html`);
-        const before = await inExtension(async ({ id, urls }) => {
-            for (const url of urls) await chrome.tabs.create({ windowId: id, url, active: false });
-            await loaded(id);
-            return snapshot(id);
-        }, { id: win.id, urls });
+        // The initial navigation of chrome.tabs.create can race Playwright's
+        // attachment. Wait for a blank page first so interception is active.
+        for (const url of urls) {
+            const [post] = await Promise.all([
+                context.waitForEvent('page'),
+                inExtension(windowId => chrome.tabs.create({ windowId, url: 'about:blank', active: false }), win.id),
+            ]);
+            await post.goto(url);
+        }
+        const before = await inExtension(id => snapshot(id), win.id);
         assert.deepEqual(titles(before).slice(1), handles.map(handle => `${handle} / X`));
 
         const sort = settings.getByRole('button', { name: 'Sort and group this window' });
@@ -654,7 +661,7 @@ test('Settings: eight unrelated X tabs form one Social group, repeat is stable a
         assert.deepEqual(members.map(tab => tab.url).sort(), urls.sort());
 
         await sort.click();
-        await result.filter({ hasText: /No new activity matches/ }).waitFor();
+        await result.filter({ hasText: /Already grouped: Social/ }).waitFor();
         assert.deepEqual(await state(), grouped);
         const restored = await inExtension(async id => { await engine.undoSort(id); return snapshot(id); }, win.id);
         assert.deepEqual(restored, before);
