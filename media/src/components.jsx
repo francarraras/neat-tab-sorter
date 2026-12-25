@@ -1,20 +1,28 @@
 import React from 'react';
 import { GROUPS, TABS } from './data.js';
 
-export const TABSTRIP_HEIGHT = 44;
-export const TOOLBAR_HEIGHT = 46;
+const TABSTRIP_HEIGHT = 44;
+const TOOLBAR_HEIGHT = 46;
 // From the window's right edge to the middle of the extension's toolbar button (see .toolbar).
-export const EXTENSION_BUTTON_INSET = 102;
+const EXTENSION_BUTTON_INSET = 102;
 const TAB_WIDTH = 136;
 const PINNED_TAB_WIDTH = 44;
-const CHIP_FONT = '700 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
+export function windowAt(y, width = 864) {
+    return { x: 48, y, width, zoom: 1184 / width };
+}
+
+// Match the local font used by .chip, including on Linux renderers.
+const chipWidths = new Map();
 let canvas;
 function chipWidth(group) {
-    canvas ??= document.createElement('canvas');
-    const context = canvas.getContext('2d');
-    context.font = CHIP_FONT;
-    return Math.ceil(context.measureText(group.title).width) + 18;
+    if (!chipWidths.has(group)) {
+        canvas ??= document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        context.font = '700 15px system-ui, sans-serif';
+        chipWidths.set(group, Math.ceil(context.measureText(group.title).width) + 26);
+    }
+    return chipWidths.get(group);
 }
 
 /** Tab keys, left to right → tab strip items, with a group's name chip before its first tab. */
@@ -29,13 +37,9 @@ function layout(items) {
     const x = {};
     let end = 8;
     for (const item of items) {
-        if (item.startsWith('group:')) {
-            x[item] = end + 4;
-            end += chipWidth(GROUPS[item.slice(6)]) + 8;
-        } else {
-            x[item] = end;
-            end += TABS[item].pinned ? PINNED_TAB_WIDTH : TAB_WIDTH;
-        }
+        x[item] = end;
+        if (item.startsWith('group:')) end += chipWidth(GROUPS[item.slice(6)]);
+        else end += TABS[item].pinned ? PINNED_TAB_WIDTH : TAB_WIDTH;
     }
     x.newTab = end + 6;
     return x;
@@ -51,17 +55,19 @@ export function Place({ x, y, zoom = 1, style, children }) {
 }
 
 /** A browser window whose tabs glide from one order to another as `progress` goes from 0 to 1. */
-export function BrowserWindow({ from, to = from, progress = 0, active, url, page = 'none', width, extensionPressed = false, badge }) {
+export function BrowserWindow({ from, to = from, progress = 0, active, page = 'none', width, extensionPressed = false, badge }) {
     const items = stripItems(from);
     const start = layout(items);
-    const end = layout(stripItems(to));
+    const end = to === from ? start : layout(stripItems(to));
     const lift = Math.sin(Math.PI * progress);
+    const url = TABS[active].url.replace(/^https:\/\//, '');
     const slash = url.indexOf('/');
     return (
         <div className="window" style={{ width }}>
             <div className="tabstrip">
                 {items.map(item => {
                     const moving = start[item] !== end[item];
+                    const grouped = item.startsWith('group:') || TABS[item].groupId !== -1;
                     return (
                         <StripItem
                             key={item}
@@ -69,8 +75,8 @@ export function BrowserWindow({ from, to = from, progress = 0, active, url, page
                             active={item === active}
                             style={{
                                 transform: `translate(${start[item] + (end[item] - start[item]) * progress}px, ${moving ? -3 * lift : 0}px)`,
-                                // Tabs travelling furthest pass over the others.
-                                zIndex: moving ? Math.round(Math.abs(end[item] - start[item]) * lift) : 0,
+                                // Keep the chip and its tabs visible as one strip over crossing tabs.
+                                zIndex: moving ? (grouped ? 2 : 1) : 0,
                                 '--lift': moving ? lift : 0,
                             }}
                         />
@@ -115,7 +121,11 @@ export function BrowserWindow({ from, to = from, progress = 0, active, url, page
 function StripItem({ item, active, style }) {
     if (item.startsWith('group:')) {
         const group = GROUPS[item.slice(6)];
-        return <div className="item chip" style={{ ...style, width: chipWidth(group), '--group': group.color }}>{group.title}</div>;
+        return (
+            <div className="item group-label" style={{ ...style, width: chipWidth(group), '--group': group.color }}>
+                <span className="chip">{group.title}</span>
+            </div>
+        );
     }
     const tab = TABS[item];
     const group = GROUPS[tab.groupId];
@@ -144,30 +154,36 @@ const MENU_ITEMS = [
     { id: 'unpin', label: 'Unpin', kind: 'muted' },
     { id: 'manage', label: 'Manage extension', kind: 'muted' },
 ];
-export const MENU_WIDTH = 272;
-const MENU_ITEM_HEIGHT = 28;
+const MENU_WIDTH = 272;
+const MENU_ITEM_HEIGHT = 26;
 
-/** Where to point at a menu item, relative to the menu's top-left corner. */
-export function menuItemPoint(id) {
-    let y = 8;
+/** Anchor the menu below the toolbar button and point beside, not over, the Undo label. */
+export function toolbarTargets({ x, y, width, zoom }) {
+    const button = {
+        x: x + zoom * (width - EXTENSION_BUTTON_INSET),
+        y: y + zoom * (TABSTRIP_HEIGHT + TOOLBAR_HEIGHT / 2),
+    };
+    const menu = { x: button.x - zoom * (MENU_WIDTH - 16), y: button.y + zoom * 16 };
+    let top = 8;
     for (const item of MENU_ITEMS) {
-        const height = item.kind === 'sep' ? 13 : MENU_ITEM_HEIGHT;
-        if (item.id === id) return { x: 150, y: y + height / 2 };
-        y += height;
+        if (item.id === 'undo') break;
+        top += item.kind === 'sep' ? 13 : MENU_ITEM_HEIGHT;
     }
-    throw new Error(`No menu item ${id}`);
+    const undo = { x: menu.x + zoom * (MENU_WIDTH - 48), y: menu.y + zoom * (top + MENU_ITEM_HEIGHT / 2) };
+    return { button, menu, undo };
 }
 
-export function ContextMenu({ checked, hover }) {
+export function ContextMenu({ hover, rememberOpeningTimes = false }) {
     return (
-        <div className="menu">
+        <div className="menu" style={{ width: MENU_WIDTH }}>
             {MENU_ITEMS.map((item, index) => {
                 if (item.kind === 'sep') return <div key={index} className="sep" />;
-                const className = ['mi', item.kind, hover === item.id && 'hover'].filter(Boolean).join(' ');
+                const disabled = item.id === 'openedAt' && !rememberOpeningTimes;
+                const className = ['mi', item.kind, disabled && 'disabled', hover === item.id && 'hover'].filter(Boolean).join(' ');
                 return (
                     <div key={index} className={className} style={{ height: MENU_ITEM_HEIGHT }}>
                         {item.kind === 'head' && <Badge size={16} />}
-                        {item.radio && <span className={`radio${checked === item.id ? ' on' : ''}`} />}
+                        {item.radio && <span className={`radio${item.id === 'title' ? ' on' : ''}`} />}
                         {item.label}
                     </div>
                 );
@@ -201,19 +217,6 @@ export function Brand({ size, wordSize, vertical = false }) {
             <Badge size={size} inverse shadow />
             <div className="wordmark" style={{ fontSize: wordSize, textShadow: '0 2px 12px rgb(0 0 0 / 20%)' }}>Neat Tab Sorter</div>
         </div>
-    );
-}
-
-export function Keys({ names }) {
-    return (
-        <span className="keys">
-            {names.map((name, index) => (
-                <React.Fragment key={name}>
-                    {index > 0 && <span className="plus">+</span>}
-                    <span className="key">{name}</span>
-                </React.Fragment>
-            ))}
-        </span>
     );
 }
 

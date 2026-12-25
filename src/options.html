@@ -23,7 +23,7 @@
 
     <main class="wrap">
         <h1>Settings</h1>
-        <fieldset id="settings" aria-label="Tab settings" disabled>
+        <fieldset id="settings" aria-label="Tab settings" disabled hidden>
             <section class="card">
                 <h2>Sorting</h2>
                 <div class="field">
@@ -33,7 +33,7 @@
                         <option value="url">URL</option>
                         <option value="custom">Site (custom order)</option>
                         <option value="lastAccessed">Recently used</option>
-                        <option value="openedAt">Date opened</option>
+                        <option value="openedAt" disabled>Date opened</option>
                     </select>
                     <p class="hint" id="sortBy-hint"></p>
                 </div>
@@ -46,6 +46,14 @@
                     <button type="button" class="button" id="undo-now">Undo last sort</button>
                 </div>
                 <p class="hint" id="activity-result" role="status">Settings save automatically. Tabs move only when you sort.</p>
+            </section>
+
+            <section class="card">
+                <h2>Date opened</h2>
+                <label class="check">
+                    <input type="checkbox" name="rememberOpenTimes">
+                    <span><strong>Remember opening times on this device</strong><small>Enable Date opened by keeping each new tab’s ID and opening time in memory, even when sorting another way. Closing a tab removes its time. Turn this off, restart the browser or reload Neat to clear all times.</small></span>
+                </label>
             </section>
 
             <section class="card">
@@ -104,7 +112,16 @@
             </section>
         </fieldset>
 
-        <p class="hint">Settings are saved automatically and synced with your browser profile.</p>
+        <section class="card">
+            <h2>Before you sort</h2>
+            <p id="disclosure">When you ask it to sort, Neat uses this window’s tab titles, addresses, last-used times and group names on this device. It keeps IDs, tab order and group details in memory for Undo and grouping. Nothing goes to the developer. Chrome may sync preferences and native groups.</p>
+            <label class="check">
+                <input type="checkbox" id="allowSorting" aria-describedby="disclosure" disabled>
+                <span><strong>Allow local sorting on this device</strong><small>Turning this off clears Undo, group history and opening times without moving tabs. Opening times require a separate choice.</small></span>
+            </label>
+            <p class="hint" id="access-result" role="status"></p>
+        </section>
+        <p class="hint">Sorting preferences may sync. Your two privacy choices stay on this device. <a href="userguide.html#privacy">How Neat uses tab data</a></p>
     </main>
 
     <p class="toast" id="status" role="status" aria-live="polite"></p>

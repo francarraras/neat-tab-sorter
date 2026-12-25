@@ -4,7 +4,7 @@
     "type": "module",
     "scripts": {
         "test": "node --test \"test/*.test.js\"",
-        "test:e2e": "node --test test/browser.e2e.js",
+        "test:e2e": "sh test/browser.sh",
         "screenshots": "node store/settings-screenshots.mjs",
         "media": "npm --prefix media run render",
         "package": "sh package_for_web_store.sh"

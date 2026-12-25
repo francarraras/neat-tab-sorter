@@ -23,6 +23,15 @@
 
     <main class="wrap prose">
         <h1>User Guide</h1>
+        <section class="card">
+            <h2>Before you sort</h2>
+            <p id="disclosure">When you ask it to sort, Neat uses this window’s tab titles, addresses, last-used times and group names on this device. It keeps IDs, tab order and group details in memory for Undo and grouping. Nothing goes to the developer. Chrome may sync preferences and native groups.</p>
+            <label class="check">
+                <input type="checkbox" id="allowSorting" aria-describedby="disclosure" disabled>
+                <span><strong>Allow local sorting on this device</strong><small>Leave this off to keep sorting disabled. Turning it off later clears Undo, group history and opening times. Remembering opening times is a separate choice in <a href="options.html">Settings</a>.</small></span>
+            </label>
+            <p class="hint" id="access-result" role="status"></p>
+        </section>
         <div class="note">
             <p><strong>Click the Neat Tab Sorter icon, or press <span data-shortcut="_execute_action"></span>, to sort your tabs.</strong>
                 Only the window you're in is sorted. Nothing is closed, reloaded or unpinned.
@@ -62,9 +71,8 @@
             <li><strong>Title</strong>: alphabetical by page title. Unread counters at the start of a title, like "(3) Inbox", are ignored, so tabs don't move around as the count changes.</li>
             <li><strong>URL</strong>: alphabetical by address, ignoring the protocol and a leading "www.", so www.example.com sorts together with example.com.</li>
             <li><strong>Site (custom order)</strong>: puts pages from each site side by side. This order alone doesn't create Chrome groups. See <a href="#custom-sort">Custom site order</a> below.</li>
-            <li><strong>Recently used</strong>: the tabs you used most recently come first.</li>
-            <li><strong>Date opened</strong>: newest tabs first. Revisiting a tab or loading another page in it doesn't change its date.
-                Chrome doesn't tell Neat when existing or restored tabs were originally opened. Tabs with unknown dates come last, in their current order.</li>
+            <li><strong>Recently used</strong>: the tabs most recently active in this window come first. Neat 1.2 requires Chrome 121 or newer for these timestamps.</li>
+            <li><strong>Date opened</strong>: turn on <strong>Remember opening times on this device</strong> in <a href="options.html">Settings</a>, then choose this order. Newest tabs come first. Revisiting a tab doesn't change its date. Tabs opened before you agreed and restored tabs have unknown dates and come last in their current order. If this order syncs to a device where opening times are off, Neat uses URL there.</li>
         </ul>
         <p>Text sorts ignore case and compare numbers naturally ("Episode 2" comes before "Episode 10"). In every order, tabs that tie keep their relative positions.</p>
 
@@ -90,13 +98,13 @@
         <h2>Tips</h2>
         <ul>
             <li>Want to experiment? Undo puts everything back, or you can open a few tabs in a new window and try different settings there.</li>
-            <li>Settings are saved as soon as you change them and are synced with your browser profile, so they apply in every window.</li>
+            <li>Sorting preferences save automatically and may sync. Allowing local sorting and remembering opening times are separate choices on each device.</li>
         </ul>
 
-        <h2>Privacy</h2>
-        <p>Neat Tab Sorter doesn't collect or send any data. It uses titles and addresses to sort and group tabs on your computer.
-            Neat remembers each new tab's ID and opening time in memory until you close the tab. Restarting the browser or reloading the extension clears all opening times.
-            Your settings are saved with your browser profile. Neat forgets each window's undo history and which groups it made when you close the window or restart your browser.</p>
+        <h2 id="privacy">Privacy</h2>
+        <p>Sorting and grouping happen on this device. Neat makes no network requests. It does not keep page titles, addresses or last-used times. Undo and group history end when you close the window.</p>
+        <p>Opening times are off by default. With your agreement Neat checks new tabs for an existing page or opener to avoid dating restored tabs. It remembers each new tab’s ID and opening time in memory even when you sort another way. Closing the tab removes its time. Turning off opening times clears them without clearing Undo.</p>
+        <p>Restarting the browser, updating or reloading Neat clears all session data, not your choices. <a href="https://github.com/francarraras/neat-tab-sorter/blob/master/PRIVACY.md">Privacy policy</a></p>
     </main>
 
     <script type="module" src="page.js"></script>

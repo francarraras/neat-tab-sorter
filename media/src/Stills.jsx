@@ -1,11 +1,8 @@
 // The extension icon, and the Chrome Web Store screenshots (1280x800) and promo tiles.
 import React from 'react';
 import { AbsoluteFill } from 'remotion';
-import {
-    Badge, BrowserWindow, Brand, ContextMenu, Cursor, EXTENSION_BUTTON_INSET, Keys, MENU_WIDTH, Place,
-    TABSTRIP_HEIGHT, TOOLBAR_HEIGHT, menuItemPoint,
-} from './components.jsx';
-import { GROUPS_MESSY, GROUPS_SORTED, HERO_MESSY, HERO_SORTED } from './data.js';
+import { Badge, BrowserWindow, Brand, ContextMenu, Cursor, Place, Ripple, toolbarTargets, windowAt } from './components.jsx';
+import { DEMO_MESSY, DEMO_SORT, GROUPS_MESSY, GROUPS_SORTED } from './data.js';
 
 // Drawn on a 16-unit grid, so each size lands on whole pixels. The 128px icon keeps 16px of
 // transparent padding, as the Chrome Web Store asks.
@@ -17,61 +14,77 @@ export const Icon = ({ size, padding }) => (
 
 function Headline({ title, sub }) {
     return (
-        <Place x={48} y={56}>
+        <Place x={48} y={42} style={{ width: 1184 }}>
             <h1 className="headline">{title}</h1>
             <p className="sub">{sub}</p>
         </Place>
     );
 }
 
-function BeforeAfter({ before, after, active, url, afterLabel }) {
-    const window = tabs => <BrowserWindow from={tabs} active={active} url={url} page="short" width={1184} />;
+function BeforeAfter({ before, after, active, width, showClick = false }) {
+    const first = windowAt(214, width);
+    const second = windowAt(486, width);
+    const { button } = toolbarTargets(first);
     return (
         <>
-            <Place x={48} y={206}><div className="label">Before</div></Place>
-            <Place x={48} y={242}>{window(before)}</Place>
-            <Place x={48} y={434}><div className="label">{afterLabel}</div></Place>
-            <Place x={48} y={470}>{window(after)}</Place>
+            <Place x={48} y={176}><div className="label">Before</div></Place>
+            <Place {...first}>
+                <BrowserWindow from={before} active={active} page="short" width={first.width} extensionPressed={showClick} />
+            </Place>
+            {showClick && (
+                <>
+                    <Ripple {...button} progress={0.35} />
+                    <Cursor x={button.x + 5} y={button.y + 6} />
+                </>
+            )}
+            <Place x={48} y={448}><div className="label">After &nbsp;·&nbsp; Sorted by title</div></Place>
+            <Place {...second}>
+                <BrowserWindow from={after} active={active} page="short" width={second.width} />
+            </Place>
         </>
     );
 }
 
 const Footnote = ({ children }) => (
-    <Place x={48} y={676} style={{ width: 1184 }}><p className="sub" style={{ fontSize: 19, margin: 0 }}>{children}</p></Place>
+    <Place x={48} y={734} style={{ width: 1184 }}><p className="sub" style={{ margin: 0 }}>{children}</p></Place>
 );
 
 export const ScreenshotSort = () => (
     <AbsoluteFill className="scene">
-        <Headline title="Sort every tab in one click" sub={<>Tab groups stay intact &nbsp;·&nbsp; Undo anytime &nbsp;·&nbsp; Numbers sort naturally</>} />
-        <BeforeAfter before={HERO_MESSY} after={HERO_SORTED} active="issue2" url="tracker.example/issues/2" afterLabel={<>After &nbsp;·&nbsp; sorted by title</>} />
-        <Footnote>Pinned tabs stay put. Groups come first, in name order. Everything else is sorted, and "(3)" unread counters are ignored.</Footnote>
-    </AbsoluteFill>
-);
-
-export const ScreenshotGroups = () => (
-    <AbsoluteFill className="scene">
-        <Headline title="Tab groups stay intact" sub="Number your groups to choose their order: 2 comes before 10." />
-        <BeforeAfter before={GROUPS_MESSY} after={GROUPS_SORTED} active="news" url="news.example/today" afterLabel="After" />
-        <Footnote>Prefer your own group order, or want grouped tabs left alone? There's a setting for each. Split views are never pulled apart.</Footnote>
+        <Headline title="One click sorts this window" sub="Turn on “Allow local sorting” once on this device, then click the toolbar icon." />
+        <BeforeAfter before={DEMO_MESSY} after={DEMO_SORT.order} active="issue2" showClick />
+        <Footnote>Mail stays pinned by default. The Work tabs move together. Issue #2 comes before Issue #19.</Footnote>
     </AbsoluteFill>
 );
 
 export const ScreenshotMenu = () => {
-    const window = { x: 48, y: 250, width: 1184 };
-    const button = { x: window.x + window.width - EXTENSION_BUTTON_INSET, y: window.y + TABSTRIP_HEIGHT + TOOLBAR_HEIGHT / 2 };
-    const menu = { x: button.x - MENU_WIDTH, y: button.y + 2 };
-    const undo = menuItemPoint('undo');
+    const window = windowAt(168);
+    const { menu, undo } = toolbarTargets(window);
     return (
         <AbsoluteFill className="scene">
-            <Headline title="Undo, sort orders and a shortcut" sub={<>Right-click the icon to undo or pick a sort order, or sort with <Keys names={['Alt', 'Shift', 'S']} /></>} />
-            <Place x={window.x} y={window.y}>
-                <BrowserWindow from={HERO_SORTED} active="issue2" url="tracker.example/issues/2" page="full" width={window.width} extensionPressed />
+            <Headline title="Right-click the toolbar icon to undo" sub="Choose “Undo last sort” in the same window and session." />
+            <Place {...window}>
+                <BrowserWindow from={DEMO_SORT.order} active="issue2" page="full" width={window.width} extensionPressed />
             </Place>
-            <Place x={menu.x} y={menu.y}><ContextMenu checked="title" hover="undo" /></Place>
-            <Cursor x={menu.x + undo.x} y={menu.y + undo.y} />
+            <Place {...menu} zoom={window.zoom}><ContextMenu hover="undo" rememberOpeningTimes /></Place>
+            <Cursor {...undo} />
+            <Place x={48} y={676} style={{ width: 660 }}>
+                <p className="sub" style={{ margin: 0 }}>Closing this window, restarting Chrome, or reloading or updating the extension clears Undo.</p>
+            </Place>
+            <Place x={48} y={746}>
+                <p className="sub" style={{ margin: 0, fontSize: 18 }}>“Sort by date opened” is available here because “Remember opening times” is on.</p>
+            </Place>
         </AbsoluteFill>
     );
 };
+
+export const ScreenshotGroups = () => (
+    <AbsoluteFill className="scene">
+        <Headline title="Keep Chrome tab groups together" sub="Groups sort by name by default. Number them to put 2 before 10." />
+        <BeforeAfter before={GROUPS_MESSY} after={GROUPS_SORTED} active="news" width={976} />
+        <Footnote>You can keep your own group order. Split views stay together as other tabs sort around them.</Footnote>
+    </AbsoluteFill>
+);
 
 export const PromoSmall = () => (
     <AbsoluteFill className="scene" style={{ alignItems: 'center', justifyContent: 'center' }}>
@@ -80,26 +93,29 @@ export const PromoSmall = () => (
 );
 
 // GitHub's social preview (Settings > Social preview), shown when the repository link is shared.
-export const SocialPreview = () => (
-    <AbsoluteFill className="scene">
-        <Place x={80} y={92}>
-            <Brand size={104} wordSize={60} />
-            <p className="sub" style={{ fontSize: 28, marginTop: 24 }}>Your tabs, in your order, in one click. Fast, exact, and undoable.</p>
-        </Place>
-        <Place x={80} y={340}>
-            <BrowserWindow from={HERO_SORTED} active="issue2" url="tracker.example/issues/2" page="short" width={1184} />
-        </Place>
-    </AbsoluteFill>
-);
+export const SocialPreview = () => {
+    const window = windowAt(336);
+    return (
+        <AbsoluteFill className="scene">
+            <Place x={64} y={92}>
+                <Brand size={104} wordSize={60} />
+                <p className="sub" style={{ fontSize: 28, marginTop: 24 }}>Sort this window. Right-click to undo in the same session.</p>
+            </Place>
+            <Place {...window}>
+                <BrowserWindow from={DEMO_SORT.order} active="issue2" page="short" width={window.width} />
+            </Place>
+        </AbsoluteFill>
+    );
+};
 
 export const PromoMarquee = () => (
     <AbsoluteFill className="scene">
-        <Place x={96} y={170}>
-            <Brand size={120} wordSize={64} />
-            <p className="sub" style={{ fontSize: 26, marginTop: 26 }}>One click. Tidy tabs. Groups stay intact.</p>
+        <Place x={76} y={170}>
+            <Brand size={96} wordSize={52} />
+            <p className="sub" style={{ fontSize: 26, marginTop: 26 }}>Sort a window. Keep groups together.</p>
         </Place>
-        <Place x={720} y={120} zoom={1.18}>
-            <BrowserWindow from={HERO_SORTED} active="issue2" url="tracker.example/issues/2" page="full" width={760} />
+        <Place x={720} y={88} zoom={1.1}>
+            <BrowserWindow from={DEMO_SORT.order} active="issue2" page="full" width={864} />
         </Place>
     </AbsoluteFill>
 );

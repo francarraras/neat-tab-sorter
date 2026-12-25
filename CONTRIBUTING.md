@@ -29,7 +29,7 @@ cd neat-tab-sorter
 npm test                          # unit tests: needs Node.js 22+, nothing else
 npm install                       # Playwright, for the browser tests
 npx playwright install chromium
-npm run test:e2e
+npm run test:e2e                  # builds and extracts the ZIP; needs sh, zip, unzip and shasum
 ```
 
 To try your changes, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose `src/`. After editing, click the reload button on the extension's card.
@@ -47,7 +47,7 @@ To try your changes, open `chrome://extensions`, turn on **Developer mode**, cli
 4. Run `npm test` and `npm run test:e2e`.
 5. If something visible changed, refresh the images: `npm run screenshots` for the settings page, and `npm run media` for the drawn ones (see below). Put before and after screenshots in the pull request.
 6. Add a line to `CHANGELOG.md` under "Unreleased".
-7. Open the pull request. CI runs every test and attaches a ready-to-load build of your branch.
+7. Open the pull request. CI runs the browser tests on the unpacked package and logs its SHA-256. Compare it with `npm run package`. To test an existing extracted folder instead, use `EXTENSION_DIR=/path/to/folder npm run test:e2e`. The separate CI artifact contains `src/` for quick **Load unpacked** checks in Chrome 121+.
 
 ## Images and video
 

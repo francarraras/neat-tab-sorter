@@ -1,61 +1,47 @@
 # Chrome Web Store listing
 
-Everything to paste into the [developer dashboard](https://chrome.google.com/webstore/devconsole), tab by tab. The images and video in this folder are drawn by `npm run media`, except the settings-page screenshots, which come from `npm run screenshots`.
-
-## Package
-
-Upload `dist/neat-tab-sorter-v<version>.zip` (from `npm run package`, or attached to the GitHub release). The name, summary and icon come from `src/manifest.json`:
-
-- **Name:** Neat Tab Sorter
-- **Summary** (132 characters max): Sort tabs by title, URL, site, recent use or date opened in one click. Keep groups intact and undo the last sort.
+English copy for the **1.2.0 candidate** (`dist/neat-tab-sorter-v1.2.0.zip`). Resolve the [submission blockers](../PUBLISHING.md#before-submission) before submitting.
 
 ## Store listing
+
+- **Name:** Neat Tab Sorter
+- **Summary** (from the manifest): Sort tabs in this window by title, site or URL in one click. Keep groups together and undo the last sort.
+- **Category:** Functionality & UI ([Chrome lists tab managers here](https://developer.chrome.com/docs/webstore/best-practices#choose-category-well))
+- **Language:** English
+- **Minimum version:** Chrome 121
 
 **Description**
 
 ```text
-Neat Tab Sorter puts the tabs in your window in order with one click on its toolbar icon, or with Alt+Shift+S.
+Click the Neat Tab Sorter toolbar icon to sort just this window. Changed your mind? Right-click the icon and choose “Undo last sort”.
 
-• Only moves what's out of place: re-sorting a sorted window changes nothing. The icon shows how many tabs were grouped, otherwise how many moved.
-• Optional: turn on Group tabs by activity in Settings to group tabs about the same project or topic across sites. Neat also recognizes Travel, Shopping, Development and Social. A new group needs two clear matches. Uncertain tabs stay loose.
-• Tab groups stay intact. Groups come first, ordered by name (number them "1. Work", "2. Trip", "10. Later" to choose their order), or keep your own group order.
-• Choose "Undo last sort" in Settings or right-click the icon to restore the previous order in this window during this browser session.
-• Natural order: "Episode 2" comes before "Episode 10", upper and lower case are treated the same, and unread counters like "(3) Inbox" don't make tabs jump around.
-• Pinned tabs are left alone unless you choose to sort them, and tabs in a split view are never pulled apart.
+Before your first sort
+Review the User Guide at installation or open Settings. Sorting and Undo are off until you check “Allow local sorting on this device”. After that, one click sorts your tabs without closing, reloading or unpinning them.
 
-FIVE WAYS TO SORT
-• Title
-• URL (ignoring "https://" and "www.")
-• Site (custom order): puts pages from each site side by side without creating Chrome groups
-• Recently used: most recent first
-• Date opened: newest tabs in this browser session first, unknown dates last
-Pick one in Settings, or straight from the icon's right-click menu.
+Neat uses this window’s tab titles, URLs, last-used times and group names on your device to sort and optionally group tabs. It keeps IDs, tab order and group details in session memory for Undo and grouping. It doesn’t save page titles, URLs or last-used times. No ads, analytics or network requests by Neat. Your browser may sync sorting preferences and native tab groups, but not your consent or Neat’s session records.
 
-ALSO
-• Only the window you're in is sorted. Nothing is closed, reloaded or unpinned. Undo reverses the last sort's additions to groups Neat still manages.
-• Works with tab suspenders based on The Great Suspender, such as The Marvellous Suspender: suspended tabs are sorted by their real address, or grouped together if you prefer.
-• Settings save automatically, sync with your browser profile, and follow your system's light or dark mode.
+Date opened is optional and off by default. In Settings, “Remember opening times on this device” lets Neat record each new tab’s ID and observed opening time in memory across windows, even when you sort another way. Closing a tab removes its time. Turn this off to clear the times without losing Undo. Turning off local sorting clears both, plus Neat’s group history.
 
-PRIVACY
-Neat Tab Sorter doesn't collect or send any data, and has no ads, analytics or remote code. Sorting and grouping happen on your computer. Chrome may save and sync native tab groups.
-It remembers new tabs' IDs and opening times in memory until you close them or restart your browser.
+Choose an order
+• Title: “Episode 2” before “Episode 10”, ignoring unread counts like “(3)”.
+• URL: sort by address, ignoring the protocol and a leading “www.”.
+• Site (custom order): put pages from each site side by side. Drag a site’s first tab into place before sorting to choose the site order.
+• Recently used: most recently active tabs first.
+• Date opened: newest first. Tabs with unknown dates, including tabs already open when you opt in, come last.
 
-Free and open source (GPL-3.0): https://github.com/francarraras/neat-tab-sorter
+Choose an order in Settings to save it, or right-click the icon to sort now and make that order the default. Choosing or syncing an order never enables either privacy setting. If Date opened syncs here while opening times are off, Neat uses URL instead.
+
+Keep your groups together
+Leave pinned tabs alone by default, keep split views together and choose whether to sort inside groups. Site order alone creates no groups. Turn on “Group tabs by activity” to bring related tabs together across sites. For example, flights and hotels can form a Travel group. A new group needs at least two clear matches.
+
+One Undo per window
+Undo restores the previous order of remaining tabs and reverses the last sort’s additions to groups Neat still manages. Sorting again when nothing changes keeps that Undo. Closing the window clears its Undo. Restarting the browser or disabling, reloading or updating Neat clears all session records. Undo can’t reopen closed tabs.
+
+For Google Chrome™ 121 or later. Free and open source under the GNU GPL v3.
+Source: https://github.com/francarraras/neat-tab-sorter
 Based on Simple Tab Sorter by Peter White.
+Google Chrome is a trademark of Google LLC. Use of this trademark is subject to Google Permissions.
 ```
-
-- **Category:** Productivity → Workflow & Planning (Tools also fits)
-- **Language:** English
-
-**Graphic assets**
-
-| Field | File |
-| --- | --- |
-| Store icon (128×128) | `icon-128.png` |
-| Global promo video | YouTube link to `demo-video.mp4` (upload it to YouTube first; Unlisted is fine) |
-| Screenshots (1280×800), in this order | `screenshot-1-sort.png`, `screenshot-2-groups.png`, `screenshot-3-menu.png`, `screenshot-4-settings.png`, `screenshot-5-settings-dark.png` |
-| Small promo tile (440×280) | `promo-small-440x280.png` |
-| Marquee promo tile (1400×560, optional) | `promo-marquee-1400x560.png` |
 
 **Additional fields**
 
@@ -63,45 +49,58 @@ Based on Simple Tab Sorter by Peter White.
 - **Support URL:** https://github.com/francarraras/neat-tab-sorter/issues
 - **Mature content:** No
 
+### Graphic assets
+
+Use these five **1280×800 screenshots** from `store/` in this order:
+
+1. `screenshot-1-sort.png` — sort this window.
+2. `screenshot-3-menu.png` — find Undo last sort and the sort orders.
+3. `screenshot-2-groups.png` — existing groups keep their members.
+4. `screenshot-4-settings.png` — Settings.
+5. `screenshot-5-result.png` — actual Settings feedback after grouping two Travel tabs.
+
+`screenshot-5-settings-dark.png` is an alternate, not a sixth upload. The first three images are illustrations; the last two are captures of the extension.
+
+| Field | File |
+| --- | --- |
+| Store icon (128×128) | `icon-128.png` |
+| Small promo tile (440×280) | `promo-small-440x280.png` |
+| Marquee promo tile (1400×560) | `promo-marquee-1400x560.png` |
+| Promo video (optional) | Leave blank unless an authorized YouTube URL for `demo-video.mp4` is available. |
+
 ## Privacy practices
+
+**Privacy policy URL:** https://github.com/francarraras/neat-tab-sorter/blob/master/PRIVACY.md
 
 **Single purpose description**
 
 ```text
-Neat Tab Sorter sorts the current window by title, URL, site, recent use or date opened, optionally grouping related tabs. It keeps existing groups, split views and pinned tabs intact and can undo the last sort.
+Organize the open tabs in the current window on request. Neat sorts them by the chosen order, optionally groups related tabs, and lets the user undo that window’s last change.
 ```
 
 **Permission justifications**
 
 - **tabs:**
   ```text
-  The extension reads titles, URLs and last-used times to sort tabs and optionally group matches. It moves tabs with chrome.tabs.move, groups matches with chrome.tabs.group and undoes additions with chrome.tabs.ungroup. Neat never stores or sends page titles, addresses or last-used times. Tab events let it remember when each tab was opened.
+  Neat needs the titles and URLs (including pending URLs) of all tabs in the chosen window, not just the active tab, to sort and match related tabs. Recently used uses Chrome’s last-active times. Only with separate permission in Settings, Neat checks a new tab for an existing URL and an opener to avoid dating restored pages as new. It does not read the browser’s history database.
   ```
 - **tabGroups:**
   ```text
-  Identifies groups, names and colors newly created activity groups, and moves groups as a whole without splitting them.
+  Neat reads group names and IDs to order and move groups as units. It names and colors new activity groups and checks group identity, name, color and sharing status before adding tabs again or reversing its own additions.
   ```
 - **storage:**
   ```text
-  chrome.storage.sync stores settings. chrome.storage.session keeps the previous order and activity group details (tab and group IDs, numbered or fixed labels and colors) until the window closes, and each new tab's ID and opening time until the tab closes. Session data clears on browser restart.
+  chrome.storage.local keeps the two consent choices on this device. chrome.storage.sync holds ordinary sorting preferences. chrome.storage.session holds window, tab and group IDs, order, placements and generated group labels and colors for Undo and grouping. Only after a separate opt-in does it also keep new tab IDs with observed opening times. Session records never sync.
   ```
 - **contextMenus:**
   ```text
-  Adds "Undo last sort" and quick sort-order choices to the right-click menu of the extension's toolbar icon.
+  Adds Undo last sort and five sort orders to the extension icon’s right-click menu. Date opened stays disabled until the user enables Remember opening times on this device.
   ```
 
-**Remote code:** No, I am not using remote code.
+**Remote code:** No. The extension runs only code included in the package.
 
-**Data usage:** check **Web history** only. Neat processes tab URLs, titles, last-used times and opening times locally for sorting and grouping. Chrome Web Store policy asks for local-only handling to be disclosed too. Leave every other category unchecked, and check all three certifications:
-
-- I do not sell or transfer user data to third parties, outside of the approved use cases
-- I do not use or transfer user data for purposes that are unrelated to my item's single purpose
-- I do not use or transfer user data to determine creditworthiness or for lending purposes
-
-**Privacy policy URL:** https://github.com/francarraras/neat-tab-sorter/blob/master/PRIVACY.md
+**Data usage and certifications — publisher review required.** [Local processing counts](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq). The [Privacy practices form](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) illustrates **Web history** with URLs, titles and visit times. Compare that definition with open-tab addresses, titles, last-active times and optional opening times. Review the current **User activity** and **Website content** definitions too: Neat observes tab events and uses titles and group names, not page bodies, keystrokes or clicks on websites. Include session IDs, group records, preferences and browser sync in the review. These are facts for completing the current form, not preselected answers. Certify only statements the publisher has verified against the package and [privacy policy](../PRIVACY.md).
 
 ## Distribution
 
-- **Payments:** Free of charge
-- **Visibility:** Public
-- **Distribution:** All regions
+Proposed [distribution](https://developer.chrome.com/docs/webstore/cws-dashboard-distribution): free of charge, public, all regions. Confirm with the publisher before submission.

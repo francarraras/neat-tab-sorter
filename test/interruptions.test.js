@@ -39,6 +39,7 @@ const move = async make => {
 globalThis.chrome = {
     storage: {
         sync: { get: async defaults => ({ ...defaults }) },
+        local: { get: async () => ({ allowSorting: true }) },
         session: {
             get: async key => ({ [key]: session[key] }),
             set: async items => { Object.assign(session, items); },
