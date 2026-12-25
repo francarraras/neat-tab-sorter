@@ -26,7 +26,7 @@ body:
     id: sort-order
     attributes:
       label: Sort order
-      options: [Title, URL, Custom (group by site), Recently used]
+      options: [Title, URL, Site (custom order), Recently used, Date opened]
     validations:
       required: true
   - type: input

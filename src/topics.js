@@ -5,7 +5,8 @@ const COLORS = ['cyan', 'orange', 'yellow', 'red', 'grey'];
 // Common title furniture is not evidence that two pages are about the same thing.
 const GENERIC = new Set(`
     and are but can does for from get has how its just not our that the their this what when where which who why with you your
-    between comment difference faire make use using
+    been between comment difference faire make use using
+    vous votre vos seu seus sua suas tuo tua nicht seite página
     account center dashboard email help home inbox index login mail moment new page policy privacy results search sign support welcome work
     amazon bing chrome facebook github gitlab google linkedin microsoft reddit stack overflow twitter wikipedia youtube
     about best blog community complete comparison compare example explained forum getting guide guides introduction
@@ -16,28 +17,52 @@ const GENERIC = new Set(`
     buy deals flight flights hotel hotels monitor monitors price prices shopping travel
 `.trim().split(/\s+/));
 
+// A prompt and another screen word ("Access denied") aren't a topic.
+// Keep the words available for substantive pairs like "browser security"
+// and "access control", but don't mistake their capitalization for a name.
+const PROMPTS = new Set(`
+    blocked denied expired forbidden need needed required restricted unauthorized
+    please wait continue check checking checkpoint challenge verify verification verifying
+    error failed bad internal temporarily unavailable timeout timed something went wrong too many
+    iniciar inicia inicie entrar connectez accedi denegado restringido refusé interdit requise negado negato verweigert erforderlich
+`.trim().split(/\s+/));
+const SCREEN_WORDS = new Set([...PROMPTS, ...`
+    access permission permissions authentication authorization log signin session
+    attention browser captcha recaptcha cloudflare human robot security connection gateway network server service
+    acceso permiso sesión sesion cuenta accès connexion compte acesso sessão conta accesso zugriff anmeldung
+`.trim().split(/\s+/)]);
+
 function indexTitle(page, phrases, names) {
-    const title = page.title.normalize('NFKC').replace(/\b(?:https?:\/\/|www\.)\S+/gi, ' ');
+    const title = page.title.normalize('NFKC').replace(/\b(?:https?:\/\/|www\.)\S+/gi, ' ').replace(/\btime[- ]out\b/gi, 'timeout');
     let previous;
+    let phrase;
     for (const match of title.matchAll(/[\p{L}\p{M}\p{N}]+/gu)) {
         const word = match[0].toLowerCase();
         const before = previous;
+        const screen = SCREEN_WORDS.has(word);
+        const prompt = screen && SCREEN_WORDS.has(before) && (PROMPTS.has(before) || PROMPTS.has(word));
+        // Wait one word: "Acme Security" isn't evidence in "Acme Security Checkpoint".
+        if (phrase && !prompt) record(phrases, phrase, page);
+        phrase = null;
         previous = word;
-        if (word.length < 3 || GENERIC.has(word) || !/\p{L}/u.test(word)) {
+        if (prompt || word.length < 3 || GENERIC.has(word) || !/\p{L}/u.test(word)) {
             if (word !== 'project') previous = null;
             continue;
         }
-        if (before && before !== 'project' && before !== word) record(phrases, `${before} ${word}`, page);
+        if (before && before !== 'project' && before !== word) phrase = `${before} ${word}`;
         if (word.length < 4) continue;
-        const entry = record(names, word, page);
         const repo = title[match.index - 1] === '/' && /[\w-]/.test(title[match.index - 2] ?? '');
-        const identifier = before === 'project' || repo || /\p{Ll}\p{Lu}/u.test(match[0]);
+        const named = before === 'project' || repo;
+        if (screen && !named) continue;
+        const entry = record(names, word, page);
+        const identifier = named || /\p{Ll}\p{Lu}/u.test(match[0]);
         const heading = match.index === 0 && /\p{Lu}/u.test(match[0]);
         if (identifier || heading) {
             entry.signals ??= new Map();
             if (identifier || !entry.signals.has(page)) entry.signals.set(page, identifier);
         }
     }
+    if (phrase) record(phrases, phrase, page);
 }
 
 function record(index, key, page) {

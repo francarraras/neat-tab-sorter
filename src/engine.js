@@ -25,6 +25,7 @@ export async function sortWindow(windowId) {
     });
     result.groupByActivity = settings.groupByActivity;
     result.groupNames = activity?.names();
+    result.groupCounts = activity?.counts;
     return result;
 }
 
@@ -80,6 +81,7 @@ async function activityGrouper(windowId) {
     // topic must not become evidence for that topic on the next sort.
     const placed = new Map(history.placements);
     const undo = { additions: [] };
+    const counts = {};
     const save = () => chrome.storage.session.set({ [undoKey(windowId)]: undo, [key]: history });
     let pending;
 
@@ -87,13 +89,14 @@ async function activityGrouper(windowId) {
     // still manage so "nothing new" isn't mistaken for "nothing grouped".
     return {
         regroup,
+        counts,
         names: () => (undo.additions.length ? undo.additions : history.groups).map(entry => entry.title),
     };
 
     async function regroup({ tabs, groups }) {
         if (!pending) {
             history.groups = history.groups.filter(entry => stillOurs(groups, entry));
-            const next = planActivityGroups(tabs, { existing: history.groups, placed, groups }).find(match =>
+            const next = planActivityGroups(tabs, { existing: history.groups, placed, groups, counts }).find(match =>
                 !undo.additions.some(entry => entry.title === match.title));
             if (!next) return 0;
 

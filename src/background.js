@@ -33,7 +33,7 @@ async function sort(tab) {
 
 async function undo(tab) {
     const windowId = await windowIdOf(tab);
-    await showUndone(windowId, await undoSort(windowId));
+    return showUndone(windowId, await undoSort(windowId));
 }
 
 trackOpenTimes();
@@ -41,12 +41,13 @@ trackOpenTimes();
 // Toolbar icon click, or the "Sort tabs" keyboard shortcut (_execute_action).
 chrome.action.onClicked.addListener(tab => enqueue(() => sort(tab)));
 
-// Settings runs the same queued sort. Only the sender's window is in scope,
-// never the last focused window or one chosen by a synced preference.
+// Settings uses the same queue as the toolbar, always in the sender's window.
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-    if (message !== 'sort-this-window' || !sender.tab) return;
-    enqueue(() => sort(sender.tab)).then(respond, error => respond(`Couldn't sort: ${error.message}`));
-    return true; // Keep the response channel open until the sort finishes.
+    if (!sender.tab || (message !== 'sort-this-window' && message !== 'undo-this-window')) return;
+    const undoing = message === 'undo-this-window';
+    enqueue(() => undoing ? undo(sender.tab) : sort(sender.tab)).then(respond, error =>
+        respond(`${undoing ? 'Undo' : 'Sort'} interrupted. Check your tabs before retrying. ${error.message}`));
+    return true; // Keep the response channel open until the action finishes.
 });
 
 chrome.commands.onCommand.addListener((command, tab) => {

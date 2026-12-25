@@ -24,10 +24,10 @@ try {
     const page = await context.newPage();
     await page.goto(`chrome-extension://${extensionId}/options.html`);
     await page.locator('#sortBy-hint').waitFor();
-    await page.selectOption('#sortBy', 'openedAt');
-    await page.getByText('Saved', { exact: true }).waitFor();
+    await page.selectOption('#sortBy', 'custom');
+    await page.locator('#activity-result').filter({ hasText: 'Saved' }).waitFor();
     await page.getByRole('checkbox', { name: 'Group tabs by activity' }).check();
-    await page.getByRole('button', { name: 'Sort and group this window' }).waitFor();
+    await page.getByRole('button', { name: 'Sort and group this window', disabled: false }).waitFor();
     for (const [colorScheme, file] of [['light', 'screenshot-4-settings.png'], ['dark', 'screenshot-5-settings-dark.png']]) {
         await page.emulateMedia({ colorScheme });
         await page.goto(`chrome-extension://${extensionId}/options.html`);
