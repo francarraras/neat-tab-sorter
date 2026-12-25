@@ -569,6 +569,56 @@ test('Undo survives a blocked group name and a separate interruption restoring t
     assert.equal(report.again.regrouped, 2);
 });
 
+test('Settings: site order puts pages side by side, not in groups, and sign-in screens are not a project', async () => {
+    const [settings, win] = await Promise.all([
+        context.waitForEvent('page'),
+        inExtension(() => chrome.windows.create({ url: chrome.runtime.getURL('options.html'), focused: false })),
+    ]);
+    try {
+        await settings.waitForURL(`chrome-extension://${extensionId}/options.html`);
+        const before = await inExtension(async ({ id, urls }) => {
+            for (const url of urls) await chrome.tabs.create({ windowId: id, url, active: false });
+            await loaded(id);
+            return snapshot(id);
+        }, { id: win.id, urls: [
+            url('z', '/1', 'Access Denied'), url('a', '/1', 'Access Denied'),
+            url('z', '/2', 'Iniciar sesión'), url('a', '/2', 'Iniciar sesión'),
+        ] });
+        const result = settings.locator('#activity-result');
+        const undo = settings.getByRole('button', { name: 'Undo last sort' });
+        const snapshotHere = () => inExtension(id => snapshot(id), win.id);
+        await settings.selectOption('#sortBy', 'custom');
+        await result.filter({ hasText: /Saved/ }).waitFor();
+        assert.match(await settings.locator('#sortBy-hint').innerText(), /side by side.*doesn.t create Chrome groups/);
+        assert.deepEqual(await snapshotHere(), before);
+        await settings.getByRole('button', { name: 'Sort this window' }).click();
+        await result.filter({ hasText: /Sorted: moved/ }).waitFor();
+        const adjacent = [before[0], before[1], before[3], before[2], before[4]];
+        assert.deepEqual(await snapshotHere(), adjacent);
+        await undo.click();
+        await result.filter({ hasText: /Undone/ }).waitFor();
+        assert.deepEqual(await snapshotHere(), before);
+
+        await settings.getByRole('checkbox', { name: 'Group tabs by activity' }).check();
+        const sort = settings.getByRole('button', { name: 'Sort and group this window' });
+        await sort.click();
+        await result.filter({ hasText: /No clear activity match among 4 tabs.*Moved/ }).waitFor();
+        assert.deepEqual(await snapshotHere(), adjacent);
+        await sort.click();
+        await result.filter({ hasText: /Already sorted/ }).waitFor();
+        await undo.press('Enter');
+        await result.filter({ hasText: /Undone/ }).waitFor();
+        assert.deepEqual(await snapshotHere(), before);
+        await undo.click();
+        await result.filter({ hasText: /Nothing to undo/ }).waitFor();
+    } finally {
+        await inExtension(async id => {
+            await chrome.windows.remove(id);
+            await chrome.storage.sync.clear();
+        }, win.id);
+    }
+});
+
 test('Settings: opt-in is safe, the button groups this window and explains a missing match', async t => {
     const [settings, win] = await Promise.all([
         context.waitForEvent('page'),
@@ -592,11 +642,11 @@ test('Settings: opt-in is safe, the button groups this window and explains a mis
         const before = await add(url('a', '/', 'Flights to Lima'));
         assert.equal(await sort.isVisible(), false);
         await checkbox.check();
-        await sort.waitFor();
+        const result = settings.locator('#activity-result');
+        await result.filter({ hasText: /Saved.*Sort to apply/ }).waitFor();
         assert.deepEqual(await inExtension(id => snapshot(id), win.id), before);
         await sort.click();
-        await settings.getByText(/No new activity matches/).waitFor();
-        assert.match(await settings.locator('#activity-result').innerText(), /two ungrouped tabs/);
+        await result.filter({ hasText: /Only one web tab available.*two ungrouped tabs/ }).waitFor();
         assert.deepEqual(await inExtension(id => chrome.tabGroups.query({ windowId: id }), win.id), []);
 
         const pair = await add(url('b', '/', 'Hotels in Lima'));
@@ -606,11 +656,13 @@ test('Settings: opt-in is safe, the button groups this window and explains a mis
         assert.deepEqual(groups.map(group => group.title), ['Travel']);
         assert.deepEqual(await inExtension(id => snapshot(id), other.id), other.before);
         await sort.click();
-        await settings.getByText(/No new activity matches/).waitFor();
+        await result.filter({ hasText: /Already grouped: Travel.*Already sorted/ }).waitFor();
         await checkbox.uncheck();
         await sort.waitFor({ state: 'hidden' });
-        const restored = await inExtension(async id => { await engine.undoSort(id); return snapshot(id); }, win.id);
-        assert.deepEqual(restored, pair);
+        await settings.getByRole('button', { name: 'Undo last sort' }).click();
+        await result.filter({ hasText: /Undone: ungrouped 2 tabs/ }).waitFor();
+        assert.deepEqual(await inExtension(id => snapshot(id), win.id), pair);
+        assert.deepEqual(await inExtension(id => snapshot(id), other.id), other.before);
     } finally {
         await inExtension(async id => {
             await chrome.windows.remove(id);

@@ -11,6 +11,11 @@ All notable changes to Neat Tab Sorter. The format follows [Keep a Changelog](ht
 - Run **Sort and group this window** directly from Settings. Neat now tells you when no new activity matches were found.
 - Separate projects and topics across sites when grouping by activity. Neat looks for shared names or phrases in tab titles and uses numbered groups such as **Topic 1** so the names don't reveal what you're working on.
 - Group social tabs under **Social**, even if they're all on X. Settings and the toolbar tooltip now name the groups that got tabs.
+- Sort or undo directly in Settings. See when a preference was only saved, whether sorting will create Chrome groups, and why tabs stayed ungrouped.
+
+### Fixed
+
+- Unrelated sign-in and error pages could form a topic just because they shared a generic title.
 
 ## [1.1.1] - 2026-12-22
 

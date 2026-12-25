@@ -171,6 +171,23 @@ test('undo shows what it did, and says when there is nothing to undo', async () 
     assert.equal(badge().title, 'Nothing to undo in this window.');
 });
 
+test('grouping explains protected tabs without revealing a manual label or counting Settings', async t => {
+    await chrome.storage.sync.set({ groupByActivity: true });
+    t.after(() => chrome.storage.sync.set({ groupByActivity: false }));
+    const [pin, manual, left, right, settings] = tabs([
+        'https://a.com/', 'https://b.com/', 'https://c.com/', 'https://d.com/', 'chrome-extension://neat/options.html',
+    ]);
+    pin.pinned = true;
+    manual.groupId = 41;
+    left.splitViewId = right.splitViewId = 3;
+    browser.reset([pin, manual, left, right, settings], [{ id: 41, title: 'Private name' }]);
+    click();
+    await until(() => badge().title);
+    assert.match(badge().title, /No loose web tabs.*Skipped 4 tabs/);
+    assert.doesNotMatch(badge().title, /Private name/);
+    assert.equal(browser.strip.tabs.find(tab => tab.id === manual.id).groupId, 41);
+});
+
 test('the badge clears after a few seconds', async () => {
     browser.reset(tabs(UNSORTED));
     click();

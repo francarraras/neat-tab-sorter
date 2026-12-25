@@ -28,7 +28,7 @@
                 Only the window you're in is sorted. Nothing is closed, reloaded or unpinned.
                 The icon briefly shows how many tabs were grouped, or how many moved if none were grouped (✓ for no change). Hover for details.</p>
             <p><strong>Changed your mind? Right-click the icon and choose <em>Undo last sort</em>.</strong>
-                Each window remembers the order it had before its last sort until you close it or restart your browser.
+                You can also choose <em>Undo last sort</em> in Settings. Each window remembers its last change, even if you run the same sort again. Closing the window, restarting the browser or reloading the extension clears Undo.
                 You can also give undo a keyboard shortcut (currently <span data-shortcut="undo-sort"></span>) on the <a href="#" data-open-shortcuts>shortcuts page</a>.</p>
         </div>
         <p>The icon's right-click menu also lets you sort a different way: picking a sort order sorts the window right away and makes that order the default.
@@ -44,12 +44,12 @@
         </ul>
 
         <h3>Group tabs by activity</h3>
-        <p>Turn this on in <a href="options.html">Settings</a>, then click <strong>Sort and group this window</strong>. The checkbox saves your preference without moving tabs. To sort a different window, click the Neat icon in that window.</p>
+        <p>Turn this on in <a href="options.html">Settings</a>, then click <strong>Sort and group this window</strong> to create Chrome groups. The checkbox saves your preference without moving tabs. Leave it off and choose <strong>Sort this window</strong> to change just the order. To sort a different window, click the Neat icon in that window.</p>
         <p>Neat looks for a distinctive project name or phrase in titles on different sites. For example, “North Star docs”, “Issue 42 · north-star” and “North Star benchmarks” can go together, separate from another project on those same sites. A page matching both topics stays loose.</p>
         <p>These groups get labels like <strong>Topic 1</strong> and <strong>Topic 2</strong>, not words from your tabs. Matching happens on this device. To give a group your own name, right-click its label. That also stops Neat adding tabs to it.</p>
         <p>Neat also looks for <strong>Travel</strong> (flights and hotels), <strong>Shopping</strong> (product comparisons and reviews) and <strong>Development</strong> (pull requests and API documentation) using English title cues and a few specialist sites.</p>
         <p>Other tabs on X, Reddit, Instagram, Facebook, LinkedIn, Threads and Bluesky can go into <strong>Social</strong>. They don't have to be on different sites: two posts on X are enough.</p>
-        <p>A new group needs at least two clear matches. Pinned tabs, split views and tabs already in groups never get picked up. Look below the button or hover over the icon after sorting to see which groups got tabs. If nothing new matches, Neat lists the groups it already manages.</p>
+        <p>A new group needs at least two clear matches. Common sign-in and error messages alone don't identify a project. Pinned tabs, split views and existing group members stay out of new groups. Below the buttons, Neat shows which groups got tabs, or why it found no new match. Hover over the toolbar icon after sorting there for the same details.</p>
         <p>On later sorts, even one new match can join a group Neat made in this window during this browser session. A matching name alone isn't enough. Rename, recolor or share a group to take it over. If you take a tab out yourself, Neat won't put it back in this window during this session.</p>
         <p><strong>Undo last sort</strong> takes back just that sort's additions to groups Neat still manages, then restores the previous order. Turning the setting off stops future grouping but doesn't undo past sorts. Chrome may save and sync tab groups according to your browser settings.</p>
 
@@ -61,7 +61,7 @@
         <ul>
             <li><strong>Title</strong>: alphabetical by page title. Unread counters at the start of a title, like "(3) Inbox", are ignored, so tabs don't move around as the count changes.</li>
             <li><strong>URL</strong>: alphabetical by address, ignoring the protocol and a leading "www.", so www.example.com sorts together with example.com.</li>
-            <li><strong>Custom (group by site)</strong>: keeps tabs from the same site together without putting the sites in alphabetical order. See <a href="#custom-sort">Custom sort</a> below.</li>
+            <li><strong>Site (custom order)</strong>: puts pages from each site side by side. This order alone doesn't create Chrome groups. See <a href="#custom-sort">Custom site order</a> below.</li>
             <li><strong>Recently used</strong>: the tabs you used most recently come first.</li>
             <li><strong>Date opened</strong>: newest tabs first. Revisiting a tab or loading another page in it doesn't change its date.
                 Chrome doesn't tell Neat when existing or restored tabs were originally opened. Tabs with unknown dates come last, in their current order.</li>
@@ -79,12 +79,12 @@
         <p>Suspended tabs are recognized automatically for any extension that uses this format.
             Chrome's built-in Memory Saver doesn't change addresses, so tabs it puts to sleep are always sorted normally.</p>
 
-        <h3 id="custom-sort">Custom sort</h3>
-        <p>Custom sort gathers the tabs from each site (for example, every <code>github.com</code> tab) into a block, but instead of putting the blocks in alphabetical order, it keeps them in the order the sites already appear in.
+        <h3 id="custom-sort">Custom site order</h3>
+        <p>Neat puts tabs from each site (for example, <code>github.com</code>) next to each other, keeping sites in the order they already appear in.
             <strong>To choose the order of your sites, drag a few tabs into place, then sort.</strong></p>
         <ul>
-            <li><strong>Group from</strong>: with <em>Left to right</em>, sites are ordered by their leftmost tab. With <em>Right to left</em>, they're ordered by their rightmost tab instead, so a site you've just opened a new tab for moves to the end.</li>
-            <li><strong>Preserve order within groups</strong>: tabs from the same site keep their current order (the default). If you turn it off, they're sorted by URL.</li>
+            <li><strong>Read site order from</strong>: with <em>Left to right</em>, sites are ordered by their leftmost tab. With <em>Right to left</em>, they're ordered by their rightmost tab instead, so a site you've just opened a new tab for moves to the end.</li>
+            <li><strong>Keep the order within each site</strong>: tabs from the same site keep their current order (the default). If you turn it off, they're sorted by URL.</li>
         </ul>
 
         <h2>Tips</h2>

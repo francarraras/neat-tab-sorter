@@ -150,6 +150,40 @@ test('boilerplate, an incidental name and two subdomains are not independent mat
     assert.deepEqual(planActivityGroups(pages), []);
 });
 
+test('repeated access, sign-in, error and challenge screens are not cross-site topics', () => {
+    for (const title of [
+        'Access Denied', 'Permission required', 'You need permission', 'Iniciar sesión', 'Acceso denegado',
+        'Accès refusé', 'Connectez-vous à votre compte', 'Entrar na sua conta', 'Accedi al tuo account',
+        'Zugriff verweigert', '502 Bad Gateway', 'Internal Server Error', 'Something went wrong', 'Network Error',
+        'Security Check', 'Please verify you are human', 'Attention Required! | Cloudflare',
+        '504 Gateway Time-out', 'Access to this page has been denied', 'Vendor Security Checkpoint', 'Seite nicht gefunden',
+    ]) {
+        assert.deepEqual(planActivityGroups([
+            tab(1, title), tab(2, title, { url: 'https://other.test/' }),
+        ]), [], title);
+    }
+});
+
+test('different prompts cannot turn a common heading into a name or displace Social', () => {
+    const plans = planActivityGroups([
+        tab(1, 'Access denied — News', { url: 'https://x.com/' }),
+        tab(2, 'Access restricted', { url: 'https://x.com/' }),
+        tab(3, 'Access blocked'),
+    ]);
+    assert.deepEqual(plans.map(({ title, tabIds }) => [title, tabIds]), [['Social', [1, 2]]]);
+});
+
+test('screen wording does not connect separate projects or rule out substantive articles', () => {
+    const pages = [
+        'Atlas Router — Iniciar sesión', 'Atlas Router — API documentation',
+        'Comet Charts — Iniciar sesión', 'Comet Charts — API documentation',
+        'Sign-in and browser security', 'Browser security for sign-in pages',
+        'Access control', 'Access control',
+        'Project Gateway', 'team/gateway',
+    ].map((title, id) => tab(id, title, { url: `https://site${id}.test/` }));
+    assert.deepEqual(planActivityGroups(pages).map(group => group.tabIds), [[0, 1], [2, 3], [4, 5], [6, 7], [8, 9]]);
+});
+
 test('a two-word destination is still Travel, not a new topic', () => {
     const plans = planActivityGroups([
         tab(1, 'Flights to Las Vegas', { url: 'https://airline.co.uk/' }),

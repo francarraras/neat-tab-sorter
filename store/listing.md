@@ -19,14 +19,14 @@ Neat Tab Sorter puts the tabs in your window in order with one click on its tool
 • Only moves what's out of place: re-sorting a sorted window changes nothing. The icon shows how many tabs were grouped, otherwise how many moved.
 • Optional: turn on Group tabs by activity in Settings to group tabs about the same project or topic across sites. Neat also recognizes Travel, Shopping, Development and Social. A new group needs two clear matches. Uncertain tabs stay loose.
 • Tab groups stay intact. Groups come first, ordered by name (number them "1. Work", "2. Trip", "10. Later" to choose their order), or keep your own group order.
-• Undo: right-click the icon and choose "Undo last sort" to put every tab back where it was.
+• Choose "Undo last sort" in Settings or right-click the icon to restore the previous order in this window during this browser session.
 • Natural order: "Episode 2" comes before "Episode 10", upper and lower case are treated the same, and unread counters like "(3) Inbox" don't make tabs jump around.
 • Pinned tabs are left alone unless you choose to sort them, and tabs in a split view are never pulled apart.
 
 FIVE WAYS TO SORT
 • Title
 • URL (ignoring "https://" and "www.")
-• Custom: keeps each site's tabs together, without reordering the sites
+• Site (custom order): puts pages from each site side by side without creating Chrome groups
 • Recently used: most recent first
 • Date opened: newest tabs in this browser session first, unknown dates last
 Pick one in Settings, or straight from the icon's right-click menu.

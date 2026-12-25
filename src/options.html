@@ -23,7 +23,7 @@
 
     <main class="wrap">
         <h1>Settings</h1>
-        <form id="settings">
+        <fieldset id="settings" aria-label="Tab settings" disabled>
             <section class="card">
                 <h2>Sorting</h2>
                 <div class="field">
@@ -31,12 +31,25 @@
                     <select id="sortBy" name="sortBy" aria-describedby="sortBy-hint">
                         <option value="title">Title</option>
                         <option value="url">URL</option>
-                        <option value="custom">Custom (group by site)</option>
+                        <option value="custom">Site (custom order)</option>
                         <option value="lastAccessed">Recently used</option>
                         <option value="openedAt">Date opened</option>
                     </select>
                     <p class="hint" id="sortBy-hint"></p>
                 </div>
+                <label class="check">
+                    <input type="checkbox" name="groupByActivity">
+                    <span><strong>Group tabs by activity</strong><small>Create Chrome groups for related tabs. Two posts on X can start Social. Chrome may sync groups.</small></span>
+                </label>
+                <div id="window-actions">
+                    <button type="button" class="button" id="sort-now">Sort this window</button>
+                    <button type="button" class="button" id="undo-now">Undo last sort</button>
+                </div>
+                <p class="hint" id="activity-result" role="status">Settings save automatically. Tabs move only when you sort.</p>
+            </section>
+
+            <section class="card">
+                <h2>Pinned and suspended tabs</h2>
                 <label class="check">
                     <input type="checkbox" name="sortPinnedTabs">
                     <span><strong>Sort pinned tabs</strong><small>Pinned tabs are left alone unless this is on.</small></span>
@@ -48,15 +61,7 @@
             </section>
 
             <section class="card">
-                <h2>Tab groups</h2>
-                <label class="check">
-                    <input type="checkbox" name="groupByActivity" aria-controls="activity-actions">
-                    <span><strong>Group tabs by activity</strong><small>Two X tabs can start a Social group. Neat also looks for shared projects and topics across sites. Chrome may sync groups.</small></span>
-                </label>
-                <div id="activity-actions" hidden>
-                    <button type="button" class="button" id="sort-now">Sort and group this window</button>
-                    <p class="hint" id="activity-result" role="status"></p>
-                </div>
+                <h2>Existing tab groups</h2>
                 <label class="check">
                     <input type="checkbox" name="sortGroupsByTitle">
                     <span><strong>Sort tab groups by name</strong><small>Number your groups ("1. Work", "2. Shopping", "10. Later") to choose their order. When off, groups keep their current order.</small></span>
@@ -65,15 +70,15 @@
                     <input type="checkbox" name="sortTabsInGroups">
                     <span><strong>Sort tabs inside tab groups</strong><small>When off, only ungrouped tabs are sorted.</small></span>
                 </label>
-                <p class="hint">Tab groups always stay intact, to the left of your ungrouped tabs.</p>
+                <p class="hint">Groups keep their members and move to the left of your ungrouped tabs.</p>
             </section>
 
             <section class="card">
-                <h2>Custom sort</h2>
-                <p class="hint" id="custom-hint">These apply when sorting by <em>Custom (group by site)</em>, which keeps tabs from the same site together and orders the sites by where their tabs already are. To change the order, drag a site's first tab before you sort.</p>
+                <h2>Custom site order</h2>
+                <p class="hint" id="custom-hint">These apply when sorting by <em>Site (custom order)</em>. To change the order, drag a site's first tab before you sort.</p>
                 <fieldset id="custom-settings" aria-describedby="custom-hint">
                     <div class="field">
-                        <label for="groupFrom">Group from</label>
+                        <label for="groupFrom">Read site order from</label>
                         <select id="groupFrom" name="groupFrom">
                             <option value="leftToRight">Left to right</option>
                             <option value="rightToLeft">Right to left</option>
@@ -81,7 +86,7 @@
                     </div>
                     <label class="check">
                         <input type="checkbox" name="preserveOrderWithinGroups">
-                        <span><strong>Preserve order within groups</strong><small>When off, tabs from the same site are sorted by URL.</small></span>
+                        <span><strong>Keep the order within each site</strong><small>When off, tabs from the same site are sorted by URL.</small></span>
                     </label>
                 </fieldset>
             </section>
@@ -97,7 +102,7 @@
                 <button type="button" class="button" data-open-shortcuts>Change shortcuts</button>
                 <p class="hint">You can also right-click the toolbar icon to undo, or to sort a different way.</p>
             </section>
-        </form>
+        </fieldset>
 
         <p class="hint">Settings are saved automatically and synced with your browser profile.</p>
     </main>

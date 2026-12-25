@@ -32,8 +32,7 @@ function shoppingIntent(title, host) {
 }
 
 function eligibleHost(tab) {
-    if (tab.pinned || tab.pendingUrl || !tab.url || !Number.isInteger(tab.id) || tab.id < 0) return null;
-    if ((tab.splitViewId ?? -1) !== -1) return null;
+    if (tab.pendingUrl || !tab.url || !Number.isInteger(tab.id) || tab.id < 0) return null;
     try {
         const { protocol, hostname } = new URL(tab.url);
         return protocol === 'http:' || protocol === 'https:' ? hostname : null;
@@ -43,23 +42,31 @@ function eligibleHost(tab) {
 }
 
 /** Plans loose tabs in strip order. A known activity group can take even one new member. */
-export function planActivityGroups(tabs, { existing = [], placed, groups = [] } = {}) {
+export function planActivityGroups(tabs, { existing = [], placed, groups = [], counts } = {}) {
     const travel = { title: 'Travel', color: 'blue', tabIds: [] };
     const shopping = { title: 'Shopping', color: 'green', tabIds: [] };
     const development = { title: 'Development', color: 'purple', tabIds: [] };
     const social = { title: 'Social', color: 'pink', tabIds: [] };
     const managed = new Map(existing.filter(group => group.title.startsWith('Topic ')).map(group => [group.id, group]));
     const pages = [];
+    let available = 0;
+    let protectedTabs = 0;
 
     for (const tab of tabs) {
+        if (tab.pinned || (tab.splitViewId ?? -1) !== -1) {
+            protectedTabs++;
+            continue;
+        }
         // Only Neat's own topic members can supply context. A previously placed
         // tab that's loose again was taken out by the user.
         const owner = managed.get(tab.groupId);
-        if (owner) {
-            if (placed?.get(tab.id) !== owner.id) continue;
-        } else if ((tab.groupId ?? -1) !== -1 || placed?.has(tab.id)) continue;
+        if ((tab.groupId ?? -1) !== -1 || placed?.has(tab.id)) {
+            protectedTabs++;
+            if (!owner || placed?.get(tab.id) !== owner.id) continue;
+        }
         const host = eligibleHost(tab)?.replace(/^www\./, '');
         if (!host) continue;
+        if (!owner) available++;
         const title = tab.title || '';
         const isTravel = TRAVEL_SEARCH.test(title) || TRIP_PLANNING.test(title);
         const isShopping = shoppingIntent(title, host);
@@ -76,6 +83,11 @@ export function planActivityGroups(tabs, { existing = [], placed, groups = [] } 
         pages.push({ id: tab.id, title, site: topicSite(host), owner, activity });
     }
 
+    // Each pass sees the new strip. The final one describes what's left to group.
+    if (counts) {
+        counts.available = available;
+        counts.protectedTabs = protectedTabs;
+    }
     const plans = planTopics(pages, groups);
     for (const page of pages) {
         if (!page.owner && !page.claimed) page.activity?.tabIds.push(page.id);

@@ -18,9 +18,9 @@
 ## Why you'll like it
 
 - **Your order, as the default.** Sort by title, URL, site, recent use or date opened. Pick one from the toolbar icon's right-click menu and every click and shortcut uses it from then on, synced across your computers.
-- **Group by activity.** Turn on **Settings → Tab groups → Group tabs by activity** to bring a project's docs, issues and research together across sites, without mixing in another project on those same sites.
+- **Group by activity.** Turn on **Settings → Group tabs by activity** to create Chrome groups for related pages, such as a project's docs, issues and research across sites.
 - **Fast.** It plans the whole window first, then moves only the tabs that are out of place. On a laptop, 150 shuffled tabs sort in about a tenth of a second, and sorting a window that's already sorted doesn't move a thing.
-- **Exact.** It never misses: tab groups stay intact, split views stay together, pinned tabs stay put, and "Issue #2" comes before "Issue #19". If you open, close or drag a tab mid-sort, it notices and finishes the job. And **Undo** puts every tab back exactly where it was.
+- **Reversible.** Groups keep their members, split views stay together and pinned tabs stay put by default. **Undo last sort** restores the previous order in an unchanged window, even after a second click that moved nothing.
 
 ## Sort orders
 
@@ -28,7 +28,7 @@
 | --- | --- | --- |
 | **Title** | A to Z by page title. Unread counters like "(3) Inbox" are ignored. | Finding a page by name |
 | **URL** | By address, ignoring `https://` and `www.` | Keeping each site's pages together |
-| **Custom (by site)** | Each site's tabs together, sites in the order they already appear | Your own site order: drag a site's first tab, then sort |
+| **Site (custom order)** | Each site's tabs side by side, without creating Chrome groups | Your own site order: drag a site's first tab, then sort |
 | **Recently used** | Most recently used first | Getting back to what you were doing |
 | **Date opened** | Newest tabs first, even if you revisit an older tab | Finding the tabs you just opened |
 
@@ -40,13 +40,13 @@ Text sorts compare numbers naturally and ignore upper and lower case. Tab groups
 | --- | --- |
 | Sort the current window | Click the toolbar icon, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> |
 | See what a sort did | The icon shows how many tabs were grouped, otherwise how many moved (✓ for no change). Hover for details |
-| Undo the last sort | Right-click the icon, then **Undo last sort** (or give it a shortcut) |
+| Undo the last sort | Choose **Undo last sort** in Settings or the icon's right-click menu (or give it a shortcut) |
 | Change your default order | Right-click the icon and pick an order (it sorts right away), or open the settings |
 | Change the shortcuts | Go to `chrome://extensions/shortcuts` |
 
 ## Activity groups
 
-The checkbox saves your preference without rearranging tabs. Choose **Sort and group this window** in Settings to run it now and see the result, or click Neat in the window you want to sort.
+Settings save without moving tabs. **Sort this window** changes the order. Turn on **Group tabs by activity** and the button becomes **Sort and group this window**. The result explains what changed or why no new group formed. Common sign-in and error messages alone don't identify a project.
 
 Off by default. Neat looks for distinctive names or phrases in tab titles on different sites. For example, “North Star docs” and “North Star benchmarks” can go into **Topic 1**, while pages about coral reefs go into **Topic 2**. A page matching both stays loose. Matching runs locally. Neat numbers these groups instead of copying words from your tabs into names that Chrome may sync.
 

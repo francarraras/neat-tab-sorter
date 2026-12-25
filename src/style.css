@@ -176,7 +176,7 @@ fieldset {
     border: 0;
 }
 
-fieldset:disabled { opacity: 0.5; }
+#custom-settings:disabled { opacity: 0.5; }
 
 .field { margin: 0 0 14px; }
 
@@ -235,16 +235,26 @@ h2 + .check { padding-top: 0; border-top: 0; }
     font-size: 13.5px;
 }
 
-#activity-actions { margin: 0 0 12px 30px; }
+#window-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 4px;
+}
 
 #sort-now {
-    color: var(--link);
-    background: var(--accent-soft);
+    color: var(--bg);
+    background: var(--link);
     border-color: var(--link);
 }
 
 #sort-now:hover { text-decoration: underline; }
-#sort-now:disabled { opacity: 0.65; cursor: progress; }
+#window-actions button:disabled { cursor: progress; }
+
+#activity-result {
+    margin-top: 10px;
+    overflow-wrap: anywhere;
+}
 
 .shortcuts {
     display: grid;

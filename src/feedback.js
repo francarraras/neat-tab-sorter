@@ -6,33 +6,51 @@ const DEFAULT_TITLE = chrome.runtime.getManifest().action.default_title;
 
 const timers = new Map(); // tab id -> timer that clears its badge
 
-export async function showSorted(windowId, { moved, regrouped, total, ms, groupByActivity, groupNames }) {
-    let title;
+function groupingResult({ regrouped, groupNames, groupCounts }) {
+    if (!groupNames) return 'Tab groups are unavailable in this browser.';
+    const { available, protectedTabs } = groupCounts;
     if (regrouped) {
-        title = `${groupNames.join(', ')}: grouped ${tabs(regrouped)} by activity in ${duration(ms)}. Right-click the Neat icon to undo.`;
-    } else if (groupByActivity) {
-        if (!groupNames) title = 'Tab groups are unavailable in this browser.';
-        else if (groupNames.length) title = `No new activity matches. Already grouped: ${groupNames.join(', ')}.`;
-        else title = 'No new activity matches in this window. A new group needs two ungrouped tabs for the same activity, like two posts on X.';
-        if (moved) title += ` Moved ${tabs(moved)}. Right-click the Neat icon to undo.`;
+        const loose = available ? ` ${tabs(available)} left ungrouped.` : '';
+        return `${groupNames.join(', ')}: grouped ${tabs(regrouped)} by activity.${loose}`;
+    }
+
+    const already = groupNames.length ? `Already grouped: ${groupNames.join(', ')}.` : '';
+    if (already && !available) return already;
+    let reason;
+    if (!available) reason = 'No loose web tabs available to group.';
+    else if (available === 1) reason = 'Only one web tab available. A new group needs two ungrouped tabs that match.';
+    else reason = `No clear activity match among ${tabs(available)}.`;
+    if (protectedTabs && !already) reason += ` Skipped ${tabs(protectedTabs)} you pinned, split, grouped or took out of a group.`;
+    return already ? `${already} ${reason}` : reason;
+}
+
+export async function showSorted(windowId, result) {
+    const { moved, regrouped, total, ms, groupByActivity } = result;
+    let message;
+    if (groupByActivity) {
+        message = groupingResult(result);
+        if (moved) message += ` Moved ${tabs(moved)} to sort.`;
+        else if (!regrouped) message += ' Already sorted.';
     } else {
-        title = moved
-            ? `Sorted: moved ${moved} of ${tabs(total)} in ${duration(ms)}. Right-click to undo.`
+        message = moved
+            ? `Sorted: moved ${moved} of ${tabs(total)} in ${duration(ms)}.`
             : `Already sorted: none of the ${tabs(total)} needed to move.`;
     }
     const changed = regrouped || moved;
+    const title = changed ? `${message} Right-click to undo.` : message;
     await show(windowId, changed ? count(changed) : '✓', SORT_COLOR, title);
-    return title;
+    return message;
 }
 
-export function showUndone(windowId, result) {
-    if (!result) return show(windowId, '–', UNDO_COLOR, 'Nothing to undo in this window.');
-    if (result.regrouped) {
-        return show(windowId, count(result.regrouped), UNDO_COLOR, `Undone: ungrouped ${tabs(result.regrouped)} and restored the tab order.`);
-    }
-    return result.moved
-        ? show(windowId, count(result.moved), UNDO_COLOR, `Undone: moved ${tabs(result.moved)} back.`)
-        : show(windowId, '✓', UNDO_COLOR, 'Undone: the tabs were already back in place.');
+export async function showUndone(windowId, result) {
+    let message;
+    if (!result) message = 'Nothing to undo in this window.';
+    else if (result.regrouped) message = `Undone: ungrouped ${tabs(result.regrouped)} and restored the tab order.`;
+    else if (result.moved) message = `Undone: moved ${tabs(result.moved)} back.`;
+    else message = 'Undone: the tabs were already back in place.';
+    const changed = result?.regrouped || result?.moved;
+    await show(windowId, changed ? count(changed) : result ? '✓' : '–', UNDO_COLOR, message);
+    return message;
 }
 
 async function show(windowId, text, color, title) {
