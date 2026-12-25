@@ -39,7 +39,7 @@ flowchart LR
 ## Reviewing a pull request
 
 1. CI must be green: unit tests and browser tests.
-2. Try it: in the run's summary, download **neat-tab-sorter-build**, unzip it, and **Load unpacked**.
+2. Try it: download **neat-tab-sorter-build** from the run’s summary, unzip it and **Load unpacked**. This artifact is the source folder. For the licensed ZIP, run `npm run package` and compare SHA-256 with the browser test log.
 3. Check it keeps the promises: no new permissions without a strong reason, and no network requests, analytics or remote code.
 4. Use **Squash and merge** with a clear title, so each change is one commit in the history.
 5. With Claude Code: `gh pr checkout <number>`, then run `/code-review`.
@@ -58,7 +58,7 @@ Versions follow [semantic versioning](https://semver.org): 1.0.1 for fixes, 1.1.
    git push origin master v1.1.0
    ```
 
-4. The release workflow runs every test, builds `neat-tab-sorter-v1.1.0.zip`, and publishes a GitHub release with it, using the changelog section as release notes.
+4. The release workflow runs unit tests and tests the packaged build in Chromium. It rebuilds the same `neat-tab-sorter-v1.1.0.zip` and publishes a GitHub release with it, using the changelog section as release notes.
 5. Upload that zip in the store dashboard (**Package**, then **Upload new package**) and submit it for review. [PUBLISHING.md](PUBLISHING.md) covers the first submission.
 
 ## Keeping things fresh

@@ -1,11 +1,11 @@
-import { loadSettings } from './settings.js';
+import { loadSettings, setAccess } from './settings.js';
 
 const SORT_BY_HINTS = {
     title: 'Alphabetical by page title. Unread counters like "(3)" are ignored.',
     url: 'Alphabetical by address, ignoring "https://" and "www.".',
     custom: 'Puts tabs from each site side by side. This sort order alone doesn’t create Chrome groups.',
     lastAccessed: 'The tabs you used most recently come first.',
-    openedAt: 'Newest tabs first, unknown dates last. Dates reset when you restart the browser.',
+    openedAt: 'Newest first since you turned on opening times. Unknown dates come last.',
 };
 
 const form = document.getElementById('settings');
@@ -17,12 +17,17 @@ let statusTimer;
 let saving = 0;
 
 function render(settings) {
+    form.hidden = !settings.allowSorting;
+    form.elements.sortBy.querySelector('[value="openedAt"]').disabled = !settings.rememberOpenTimes;
     for (const [name, value] of Object.entries(settings)) {
         const field = form.elements[name];
         if (field?.type === 'checkbox') field.checked = value;
         else if (field) field.value = value;
     }
     updateControls();
+    if (settings.dateFallback) {
+        document.getElementById('sortBy-hint').textContent = 'Date opened is saved, but opening times are off here. Using URL on this device.';
+    }
 }
 
 function updateControls() {
@@ -45,13 +50,23 @@ form.addEventListener('change', async ({ target }) => {
     sortNow.disabled = undoNow.disabled = true;
     updateControls();
     try {
-        await chrome.storage.sync.set({ [target.name]: target.type === 'checkbox' ? target.checked : target.value });
-        result.textContent = 'Saved without moving tabs. Sort to apply your settings.';
-        if (target.name !== 'groupByActivity' && target.name !== 'sortBy') showStatus('Saved');
+        if (target.name === 'rememberOpenTimes') {
+            target.disabled = true;
+            await setAccess(target.name, target.checked);
+            render(await loadSettings());
+            result.textContent = target.checked
+                ? 'Date opened is available. Only new tabs will have opening times.'
+                : 'Opening times cleared. Your last sort can still be undone.';
+        } else {
+            await chrome.storage.sync.set({ [target.name]: target.type === 'checkbox' ? target.checked : target.value });
+            result.textContent = 'Saved without moving tabs. Sort to apply your settings.';
+            if (target.name !== 'groupByActivity' && target.name !== 'sortBy') showStatus('Saved');
+        }
     } catch (error) {
         showStatus(`Couldn't save: ${error.message}`);
         render(await loadSettings());
     } finally {
+        target.disabled = false;
         sortNow.disabled = undoNow.disabled = --saving > 0;
     }
 });
@@ -76,7 +91,10 @@ undoNow.addEventListener('click', () => run('undo-this-window', 'Restoring…'))
 
 // Also reflects changes made from the toolbar icon's menu, or synced from another computer.
 chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'sync') loadSettings().then(render);
+    if (area === 'local' && changes.allowSorting) {
+        result.textContent = 'Settings save automatically. Tabs move only when you sort.';
+    }
+    if (area === 'sync' || area === 'local') loadSettings().then(render);
 });
 
 loadSettings().then(settings => {

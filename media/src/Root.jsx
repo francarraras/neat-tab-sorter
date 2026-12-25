@@ -14,8 +14,8 @@ export function Root() {
                 <Still key={size} id={`Icon${size}`} component={Icon} width={size} height={size} defaultProps={{ size, padding: size === 128 ? 16 : 0 }} />
             ))}
             <Still id="ScreenshotSort" component={ScreenshotSort} width={1280} height={800} />
-            <Still id="ScreenshotGroups" component={ScreenshotGroups} width={1280} height={800} />
             <Still id="ScreenshotMenu" component={ScreenshotMenu} width={1280} height={800} />
+            <Still id="ScreenshotGroups" component={ScreenshotGroups} width={1280} height={800} />
             <Still id="PromoSmall" component={PromoSmall} width={440} height={280} />
             <Still id="PromoMarquee" component={PromoMarquee} width={1400} height={560} />
             <Still id="SocialPreview" component={SocialPreview} width={1280} height={640} />

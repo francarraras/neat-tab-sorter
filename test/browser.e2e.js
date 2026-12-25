@@ -104,6 +104,33 @@ test('installing opens the user guide', async () => {
     }
 });
 
+test('the install guide requires a local choice; synced Date opened cannot start observation', async () => {
+    const guide = context.pages().find(p => p.url().endsWith('/userguide.html'));
+    const allow = guide.getByRole('checkbox', { name: 'Allow local sorting', disabled: false });
+    await allow.waitFor();
+    assert.equal(await allow.isChecked(), false);
+    assert.equal(await page.locator('#settings').isVisible(), false);
+    await inExtension(() => chrome.storage.sync.set({ sortBy: 'openedAt' }));
+    const tab = await context.newPage();
+    try {
+        await tab.goto(url('a', '/', 'Before permission'));
+        await allow.press('Space');
+        await page.locator('#sortBy').waitFor();
+        assert.equal(await page.locator('#sortBy').inputValue(), 'url');
+        assert.match(await page.locator('#sortBy-hint').innerText(), /opening times are off/);
+        assert.equal(await page.locator('option[value="openedAt"]').isDisabled(), true);
+        const state = await inExtension(async () => ({
+            stored: await chrome.storage.session.get(null),
+            synced: await chrome.storage.sync.get(null),
+        }));
+        assert.deepEqual(state.stored, {});
+        assert.deepEqual(state.synced, { sortBy: 'openedAt' });
+    } finally {
+        await tab.close();
+        await inExtension(() => chrome.storage.sync.clear());
+    }
+});
+
 test('the sort shortcut is assigned', async () => {
     const commands = await inExtension(() => chrome.commands.getAll());
     assert.ok(commands.find(command => command.name === '_execute_action').shortcut);
@@ -279,7 +306,32 @@ test('the toolbar icon shows what a sort did, then clears', async () => {
     await inExtension(() => chrome.storage.sync.clear());
 });
 
+test('recently used puts the last activated tab first and Undo restores the strip', async () => {
+    const report = await inExtension(async urls => {
+        const win = await chrome.windows.create({ url: urls[0], focused: false });
+        try {
+            const [first] = await loaded(win.id);
+            const next = await chrome.tabs.create({ windowId: win.id, url: urls[1], active: true });
+            await loaded(win.id);
+            await chrome.storage.sync.set({ sortBy: 'lastAccessed' });
+            await engine.sortWindow(win.id);
+            const sorted = await snapshot(win.id);
+            await engine.undoSort(win.id);
+            return { first: first.id, next: next.id, sorted, restored: await snapshot(win.id) };
+        } finally {
+            await chrome.windows.remove(win.id);
+            await chrome.storage.sync.clear();
+        }
+    }, [url('a'), url('z')]);
+    assert.deepEqual(report.sorted.map(tab => tab.id), [report.next, report.first]);
+    assert.deepEqual(report.restored.map(tab => tab.id), [report.first, report.next]);
+});
+
 test('Date opened: choose by keyboard, revisit the older tab, sort newest first and undo', async () => {
+    const remember = page.getByRole('checkbox', { name: 'Remember opening times' });
+    assert.equal(await remember.isChecked(), false);
+    await remember.press('Space');
+    await page.locator('#activity-result').filter({ hasText: /Date opened is available/ }).waitFor();
     const order = page.getByRole('combobox', { name: 'Sort tabs by' });
     await order.press('d');
     await inExtensionUntil(async () => (await chrome.storage.sync.get('sortBy')).sortBy === 'openedAt');
@@ -305,6 +357,22 @@ test('Date opened: choose by keyboard, revisit the older tab, sort newest first 
     }, [url('a', '/', 'Older'), url('z', '/', 'Newer')]);
     assert.deepEqual(result.sorted, [result.newer, result.older]);
     assert.deepEqual(result.restored, [result.older, result.newer]);
+
+    const fresh = await inExtension(async url => (await chrome.tabs.create({ url, active: false })).id, url('a', '/fresh'));
+    try {
+        await inExtensionUntil(async () => Object.keys(await chrome.storage.session.get(null)).some(key => key.startsWith('opened:')));
+        await remember.uncheck();
+        await page.locator('#activity-result').filter({ hasText: /Opening times cleared/ }).waitFor();
+        assert.equal(await page.locator('option[value="openedAt"]').isDisabled(), true);
+        const state = await inExtension(async () => ({
+            session: await chrome.storage.session.get(null),
+            sync: await chrome.storage.sync.get(null),
+        }));
+        assert.ok(!Object.keys(state.session).some(key => key.startsWith('opened:')));
+        assert.deepEqual(state.sync, {});
+    } finally {
+        await inExtension(id => chrome.tabs.remove(id), fresh);
+    }
 });
 
 test('activity groups: opt in by keyboard, keep manual groups and splits, undo even after a repeat click', async () => {
@@ -737,6 +805,24 @@ test('the settings page saves changes and disables custom-only settings', async 
     const stored = await inExtension(() => chrome.storage.sync.get(null));
     assert.equal(stored.sortBy, 'custom');
     assert.equal(stored.sortPinnedTabs, true);
+});
+
+test('withdrawing local sorting clears session history and disables actions without moving tabs', async () => {
+    const before = await inExtension(async () => {
+        const { id } = await chrome.windows.getCurrent();
+        return snapshot(id);
+    });
+    await page.getByRole('checkbox', { name: 'Allow local sorting' }).uncheck();
+    await page.locator('#access-result').filter({ hasText: /Local sorting is off/ }).waitFor();
+    assert.equal(await page.locator('#settings').isVisible(), false);
+    const after = await inExtension(async () => ({
+        tabs: await snapshot((await chrome.windows.getCurrent()).id),
+        session: await chrome.storage.session.get(null),
+        local: await chrome.storage.local.get(null),
+    }));
+    assert.deepEqual(after.tabs, before);
+    assert.deepEqual(after.session, {});
+    assert.deepEqual(after.local, { allowSorting: false, rememberOpenTimes: false });
 });
 
 test('no errors in the console', () => {

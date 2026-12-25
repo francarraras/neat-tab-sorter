@@ -1,5 +1,5 @@
-// Chrome has no opening date. Record only the tabs we see being created, even before
-// the user first picks Date opened. Session storage outlives the worker, like tab IDs.
+// Chrome has no opening date. Only record new tabs after local opt-in.
+// Session storage outlives the worker, like tab IDs.
 const keyFor = id => `opened:${id}`;
 
 // A replacement reads the old time before writing the new one. Keep a subsequent
@@ -25,18 +25,31 @@ function batchFor(operation) {
     return batch.entries;
 }
 
-export function trackOpenTimes() {
-    chrome.tabs.onCreated.addListener(({ id, url, openerTabId }) => {
+export function trackOpenTimes(ready) {
+    // MV3 listeners must register synchronously. On a cold start, wait for the
+    // saved choice before inspecting even the first event's tab or reading the clock.
+    let access;
+    ready.then(value => { access = value; });
+    function observe(event, listener) {
+        event.addListener((first, second) => {
+            if (access?.rememberOpenTimes) listener(first, second);
+            else if (!access) ready.then(initial => {
+                if (initial.rememberOpenTimes) listener(first, second);
+            });
+        });
+    }
+
+    observe(chrome.tabs.onCreated, ({ id, url, openerTabId }) => {
         // Chrome also fires onCreated when restoring a window. A tab that already
         // has a committed page and no live opener has no reliable opening date.
         // A fresh navigation has only a pending URL; a duplicate has an opener.
         if (url && openerTabId === undefined) return;
         batchFor('set')[keyFor(id)] = Date.now();
     });
-    chrome.tabs.onRemoved.addListener(id => {
+    observe(chrome.tabs.onRemoved, id => {
         batchFor('remove').push(keyFor(id));
     });
-    chrome.tabs.onReplaced.addListener((addedId, removedId) => update(async () => {
+    observe(chrome.tabs.onReplaced, (addedId, removedId) => update(async () => {
         // Chrome can swap in a prerendered page without the user opening a new tab.
         const key = keyFor(removedId);
         const { [key]: openedAt } = await chrome.storage.session.get(key);
@@ -44,6 +57,14 @@ export function trackOpenTimes() {
         await chrome.storage.session.set({ [keyFor(addedId)]: openedAt });
         await chrome.storage.session.remove(key);
     }));
+}
+
+// Tracking is already off. Drain any in-flight opens and replacements before
+// deleting their records, without touching the window's Undo or group history.
+export async function forgetOpenTimes() {
+    await pending;
+    const keys = Object.keys(await chrome.storage.session.get(null)).filter(key => key.startsWith('opened:'));
+    if (keys.length) await chrome.storage.session.remove(keys);
 }
 
 export async function loadOpenTimes(tabs) {

@@ -1,4 +1,4 @@
-// Screenshots of the real settings page, in light and dark mode, for the Chrome Web Store.
+// Real Settings and grouping feedback with local synthetic tabs for the Chrome Web Store.
 // Everything else in store/ is drawn by media/ (Remotion). Needs Playwright:
 //   npm install && npx playwright install chromium && npm run screenshots
 import fs from 'node:fs';
@@ -14,7 +14,7 @@ const context = await chromium.launchPersistentContext(userDataDir, {
     channel: 'chromium',
     headless: true,
     viewport: { width: 1280, height: 800 },
-    args: [`--disable-extensions-except=${src}`, `--load-extension=${src}`],
+    args: [`--disable-extensions-except=${src}`, `--load-extension=${src}`, '--host-resolver-rules=MAP *.test ~NOTFOUND'],
 });
 try {
     // Read the extension id right away: its service worker stops when idle.
@@ -23,6 +23,7 @@ try {
     const extensionId = new URL(worker.url()).host;
     const page = await context.newPage();
     await page.goto(`chrome-extension://${extensionId}/options.html`);
+    await page.getByRole('checkbox', { name: 'Allow local sorting' }).check();
     await page.locator('#sortBy-hint').waitFor();
     await page.selectOption('#sortBy', 'custom');
     await page.locator('#activity-result').filter({ hasText: 'Saved' }).waitFor();
@@ -36,6 +37,20 @@ try {
         await page.screenshot({ path: path.join(root, 'store', file) });
         console.log(`Rendered store/${file}`);
     }
+    const titles = ['Flights to Oslo', 'Hotels in Oslo', 'Reading list'];
+    await context.route('https://*.test/**', route => {
+        const id = Number(new URL(route.request().url()).pathname.slice(1));
+        return route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>${titles[id]}</title>` });
+    });
+    for (const [index, host] of ['airline', 'rooms', 'books'].entries()) {
+        const tab = await context.newPage();
+        await tab.goto(`https://${host}.test/${index}`);
+    }
+    await page.bringToFront();
+    await page.getByRole('button', { name: 'Sort and group this window' }).click();
+    await page.locator('#activity-result').filter({ hasText: /Travel: grouped 2 tabs.*1 tab left ungrouped/ }).waitFor();
+    await page.screenshot({ path: path.join(root, 'store/screenshot-5-result.png') });
+    console.log('Rendered store/screenshot-5-result.png');
 } finally {
     await context.close();
     fs.rmSync(userDataDir, { recursive: true, force: true });

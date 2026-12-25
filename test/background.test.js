@@ -34,6 +34,9 @@ function storageArea(name) {
         async remove(keys) {
             for (const key of [].concat(keys)) delete data[key];
         },
+        async clear() {
+            for (const key of Object.keys(data)) delete data[key];
+        },
     };
 }
 
@@ -82,8 +85,9 @@ globalThis.chrome = {
         onMessage: event('runtime.onMessage'),
         OnInstalledReason: { INSTALL: 'install', UPDATE: 'update' },
         getManifest: () => ({ action: { default_title: DEFAULT_TITLE } }),
+        openOptionsPage: async () => browser.openedTabs.push('options.html'),
     },
-    storage: { onChanged: event('storage.onChanged'), sync: storageArea('sync'), session: storageArea('session') },
+    storage: { onChanged: event('storage.onChanged'), local: storageArea('local'), sync: storageArea('sync'), session: storageArea('session') },
     windows: { onRemoved: event('windows.onRemoved'), getLastFocused: async () => ({ id: WINDOW_ID }) },
     tabs: {
         onCreated: event('tabs.onCreated'),
@@ -112,6 +116,8 @@ globalThis.chrome = {
     },
 };
 
+// The ordinary sorting fixtures represent a user who agreed on this device.
+chrome.storage.local.data.allowSorting = true;
 await import('../src/background.js');
 
 // Lets the service worker run, moving the simulated clock forward 10 ms at a time.
@@ -130,12 +136,16 @@ const click = () => fire('action.onClicked', { windowId: WINDOW_ID });
 const undo = () => fire('contextMenus.onClicked', { menuItemId: 'undo' }, { windowId: WINDOW_ID });
 const sameUrls = expected => () => browser.urls.join() === expected.join();
 const badge = () => browser.badges.get(browser.activeTabId) ?? {};
+const requestAccess = choice => new Promise(resolve => fire('runtime.onMessage',
+    { type: 'set-access', ...choice }, { tab: { windowId: WINDOW_ID } }, resolve));
+const changeAccess = async choice => assert.deepEqual(await requestAccess(choice), { ok: true });
 
 test('installing creates the menu and opens the user guide', async () => {
     fire('runtime.onInstalled', { reason: 'install' });
     await until(() => browser.menus.size === 6);
     assert.deepEqual([...browser.menus.keys()], ['undo', 'sortBy:title', 'sortBy:url', 'sortBy:custom', 'sortBy:lastAccessed', 'sortBy:openedAt']);
     assert.equal(browser.menus.get('sortBy:url').checked, true);
+    assert.equal(browser.menus.get('sortBy:openedAt').enabled, false);
     assert.deepEqual(browser.openedTabs, ['userguide.html']);
 });
 
@@ -211,15 +221,86 @@ test('picking a sort order from the menu saves it and sorts', async () => {
     await until(sameUrls(['https://a.com/', 'https://b.com/']));
 });
 
+test('without permission the toolbar and shortcuts go to Settings without reading or rearranging tabs', async t => {
+    browser.reset(tabs(UNSORTED));
+    await changeAccess({ allowSorting: false });
+    t.after(() => changeAccess({ allowSorting: true }));
+    const query = t.mock.method(chrome.tabs, 'query');
+    const before = browser.openedTabs.length;
+    click();
+    fire('commands.onCommand', 'undo-sort', undefined);
+    fire('contextMenus.onClicked', { menuItemId: 'sortBy:title' }, { windowId: WINDOW_ID });
+    await until(() => browser.openedTabs.length === before + 3);
+    assert.deepEqual(browser.openedTabs.slice(before), ['options.html', 'options.html', 'options.html']);
+    assert.equal(query.mock.callCount(), 0);
+    assert.deepEqual(browser.urls, UNSORTED);
+    assert.deepEqual(chrome.storage.session.data, {});
+});
+
+test('sync cannot grant opening-time access; withdrawal drains replacements and preserves Undo', async t => {
+    browser.reset(tabs(UNSORTED));
+    t.after(async () => {
+        await chrome.storage.sync.remove('rememberOpenTimes');
+        await chrome.storage.sync.set({ sortBy: 'url' });
+    });
+    await chrome.storage.sync.set({ sortBy: 'openedAt', rememberOpenTimes: true });
+    fire('tabs.onCreated', { get id() { assert.fail('inspected a tab before consent'); } });
+    click();
+    await until(sameUrls(SORTED));
+    assert.equal(browser.menus.get('sortBy:openedAt').enabled, false);
+    await changeAccess({ rememberOpenTimes: true });
+    assert.equal(browser.menus.get('sortBy:openedAt').enabled, true);
+    fire('tabs.onCreated', { id: 42 });
+    await until(() => chrome.storage.session.data['opened:42'] !== undefined);
+    fire('tabs.onReplaced', 43, 42);
+    await changeAccess({ rememberOpenTimes: false });
+    fire('tabs.onCreated', { get url() { assert.fail('inspected a tab after withdrawal'); } });
+    assert.equal(browser.menus.get('sortBy:openedAt').enabled, false);
+    assert.equal(chrome.storage.sync.data.sortBy, 'openedAt');
+    assert.ok(!Object.keys(chrome.storage.session.data).some(key => key.startsWith('opened:')));
+    undo();
+    await until(sameUrls(UNSORTED));
+});
+
+test('retrying a failed withdrawal clears the old records before reporting success', async t => {
+    await changeAccess({ rememberOpenTimes: true });
+    fire('tabs.onCreated', { id: 71 });
+    const session = chrome.storage.session;
+    await until(() => session.data['opened:71'] !== undefined);
+    t.mock.method(session, 'remove', async () => { throw new Error('Storage unavailable'); }, { times: 1 });
+    const failed = await requestAccess({ rememberOpenTimes: false });
+    assert.match(failed.error, /Storage unavailable/);
+    assert.ok('opened:71' in session.data);
+    await changeAccess({ rememberOpenTimes: false });
+    assert.ok(!('opened:71' in session.data));
+});
+
+test('closing a window during a pending save cannot leave Undo behind', async t => {
+    browser.reset(tabs(UNSORTED));
+    const { set } = chrome.storage.session;
+    t.mock.method(chrome.storage.session, 'set', async items => {
+        fire('windows.onRemoved', WINDOW_ID);
+        await new Promise(resolve => setImmediate(resolve));
+        await set(items);
+    }, { times: 1 });
+    click();
+    await until(sameUrls(SORTED));
+    undo();
+    await until(() => badge().title === 'Nothing to undo in this window.');
+    assert.deepEqual(browser.urls, SORTED);
+});
+
 async function setupDateSort(t) {
     const session = chrome.storage.session;
     chrome.storage.session = storageArea('session');
     t.after(async () => {
+        await changeAccess({ rememberOpenTimes: false });
         chrome.storage.session = session;
         await chrome.storage.sync.set({ sortBy: 'url' });
     });
+    await changeAccess({ rememberOpenTimes: true });
     fire('runtime.onInstalled', { reason: 'update' });
-    await until(() => browser.menus.has('sortBy:openedAt'));
+    await until(() => browser.menus.get('sortBy:openedAt')?.enabled);
 }
 
 test('Date opened keeps the original date through tab replacement and forgets closed tabs', async t => {
