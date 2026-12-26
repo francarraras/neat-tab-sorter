@@ -1,5 +1,5 @@
 import { CATEGORIES } from './categories.js';
-import { makeCategory } from './custom.js';
+import { describeTerms, makeCategory } from './custom.js';
 
 const CONFLICT = 'Another Settings tab changed or removed this category. Nothing was overwritten.';
 
@@ -87,7 +87,7 @@ export async function setupCategoryEditor(setSaving) {
         list.replaceChildren(...categories.map(category => {
             const row = template.content.firstElementChild.cloneNode(true);
             row.querySelector('strong').textContent = category.title;
-            row.querySelector('.hint').textContent = category.terms.join(', ');
+            row.querySelector('.hint').textContent = describeTerms(category.terms);
             const change = row.querySelector('[data-edit]');
             const remove = row.querySelector('[data-remove]');
             change.setAttribute('aria-label', `Edit ${category.title}`);

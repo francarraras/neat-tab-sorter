@@ -34,6 +34,14 @@ test('a site rule checks the host; phrases match words, not embedded links, path
     ]), [['Fieldwork', [1, 2]]]);
 });
 
+test('quoting a dotted title matches the framework, while a domain only matches actual sites', () => {
+    const customCategories = [makeCategory('Frontend', '"Next.js", framework.test', [])];
+    assert.deepEqual(plan([
+        tab(1, 'Next.js by Vercel'), tab(2, 'Page', 'docs.framework.test'),
+        tab(3, 'Read about framework.test'), tab(4, 'Archive', 'next.js'),
+    ], { customCategories }), [['Frontend', [1, 2]]]);
+});
+
 test('personal rules respect protected tabs, manual removal and the two-tab start, then allow a single addition', () => {
     const tabs = [
         tab(1, 'One', 'station.test', { pinned: true }), tab(2, 'Two', 'station.test', { splitViewId: 0 }),

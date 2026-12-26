@@ -32,20 +32,28 @@ function shoppingIntent(title, host) {
 }
 
 const LINKEDIN_JOBS = /^(?:\(\d+\) )?jobs(?:$| [|–—-] LinkedIn\b)/i;
-const AI_SUBJECT = /\b(?:ai|genai|artificial intelligence|machine learning|deep learning|neural networks?|language models?|llms?|openai|chatgpt|anthropic|google gemini|(?:claude|gemini) (?:\d|code|opus|sonnet|haiku|pro|flash)|deepseek|gpt[- ]?\d(?:\.\d)?[a-z]?)\b/i;
+// A conversation can concern anything. A chat site's name in the title
+// doesn't make an invoice template an AI bill. Nor is French "j'ai" an AI cue.
+const CHAT_SITES = new Set([
+    'chatgpt.com', 'chat.openai.com', 'claude.ai', 'gemini.google.com', 'perplexity.ai',
+    'copilot.microsoft.com', 'chat.mistral.ai', 'chat.deepseek.com', 'notebooklm.google.com',
+]);
+const AI_SUBJECT = /\b(?:(?<!['’])ai|genai|artificial intelligence|machine learning|deep learning|neural networks?|language models?|llms?|gpt[- ]?\d(?:\.\d)?[a-z]?)\b/i;
+const AI_PRODUCT = /\b(?:claude|gemini|chatgpt) (?:\d|code|opus|sonnet|haiku|pro|plus|flash)\b/i;
+const AI_PROVIDER = /\b(?:openai|chatgpt|anthropic|google gemini|deepseek)\b/i;
+
+const travelIntent = title => TRAVEL_SEARCH.test(title) || TRIP_PLANNING.test(title);
+const developer = {
+    title: 'Development', color: 'purple',
+    match: title => TECH_REFERENCE.test(title) || DEVELOPMENT.test(title),
+};
 
 // Sites are exact-host fallbacks. A title can instead identify, for example,
 // a job search on LinkedIn or a billing page in an AI app.
 export const CATEGORIES = [
-    {
-        title: 'Travel', color: 'blue',
-        match: title => TRAVEL_SEARCH.test(title) || TRIP_PLANNING.test(title),
-    },
+    { title: 'Travel', color: 'blue', match: travelIntent },
     { title: 'Shopping', color: 'green', match: shoppingIntent },
-    {
-        title: 'Development', color: 'purple',
-        match: (title, host) => DEVELOPER_SITE.test(host) || TECH_REFERENCE.test(title) || DEVELOPMENT.test(title),
-    },
+    developer,
     { title: 'Social', color: 'pink', sites: SOCIAL_SITES },
     {
         title: 'Email', color: 'red',
@@ -141,9 +149,8 @@ export const CATEGORIES = [
     },
     {
         title: 'AI tools', color: 'blue', ai: true,
-        sites: ['chatgpt.com', 'chat.openai.com', 'openai.com', 'platform.openai.com', 'claude.ai', 'anthropic.com',
-            'console.anthropic.com', 'gemini.google.com', 'aistudio.google.com', 'notebooklm.google.com', 'perplexity.ai',
-            'copilot.microsoft.com', 'chat.mistral.ai', 'chat.deepseek.com', 'openrouter.ai', 'midjourney.com', 'cursor.com'],
+        sites: [...CHAT_SITES, 'openai.com', 'platform.openai.com', 'anthropic.com', 'console.anthropic.com',
+            'aistudio.google.com', 'openrouter.ai', 'midjourney.com', 'cursor.com'],
         cues: [
             /\b(?:tools?|automation|automate|workflows?|assistants?|chatbots?|agents?|copilots?|prompt engineering)\b/i,
             /\b(?:image|video|text|code) generat(?:ion|ors?)\b/i,
@@ -219,8 +226,12 @@ function hasIntent(category, title, host) {
 
 /** A conflict stays loose; an unknown page can still supply evidence for a topic. */
 export function matchCategory(title, host) {
+    // Questions and repositories often name their subject (e.g. weather
+    // forecasts). Keep the existing exception for conflicting trip or purchase intent.
+    if (DEVELOPER_SITE.test(host)) return travelIntent(title) || shoppingIntent(title, host) ? null : developer;
     const fallback = bySite.get(host);
-    const ai = fallback?.ai || AI_SUBJECT.test(title);
+    const ai = AI_SUBJECT.test(title) || AI_PRODUCT.test(title) ||
+        (!CHAT_SITES.has(host) && (fallback?.ai || AI_PROVIDER.test(title)));
     let match;
     for (const category of CATEGORIES) {
         if (category.ai && !ai) continue;

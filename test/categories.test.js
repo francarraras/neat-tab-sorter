@@ -70,6 +70,19 @@ test('the same AI platform supports five intents; clear titles also beat news an
     });
 });
 
+test('chat topics, French contractions and software project subjects are not AI account activity', () => {
+    assert.deepEqual(members([
+        tab(1, 'Invoice template help | ChatGPT', 'chatgpt.com'),
+        tab(2, 'Billing dispute email - Claude', 'claude.ai'),
+        tab(3, 'Ce que j’ai appris de ma startup'),
+        tab(4, "J'ai une startup"),
+        tab(5, 'python - Parse weather forecast JSON - Stack Overflow', 'stackoverflow.com'),
+        tab(6, 'openai/openai-agents-python: multi-agent workflows', 'github.com'),
+        tab(7, 'ChatGPT Plus billing', 'chatgpt.com'),
+        tab(8, 'Claude Pro subscription invoices', 'claude.ai'),
+    ]), { 'AI tools': [1, 2], Development: [5, 6], 'AI billing': [7, 8] });
+});
+
 test('a service can host different activities; an ordinary video is not a music tab', () => {
     assert.deepEqual(members([
         tab(1, 'Home', 'www.youtube.com'),

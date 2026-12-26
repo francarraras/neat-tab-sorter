@@ -17,11 +17,22 @@ export function makeCategory(name, input, others) {
     for (const term of terms) {
         if (DOMAIN.test(term)) {
             if (!URL.canParse(`https://${term}`)) throw new Error('Check the domain name.');
-        } else if (!words(term) || /[/@?#:]/.test(term.replace(/#(?=\s|$)/g, '')) || /^\S*\.\S*$/.test(term)) {
+        } else if (!words(term) || /[/@?:]|#(?!\s|$)/.test(term) ||
+            (/^\S*\.\S*$/.test(term) && !/^"[^"]+"$/.test(term))) {
             throw new Error('Use a domain like example.org, not a full address, or enter a title phrase.');
         }
     }
     return { title, terms };
+}
+
+export function describeTerms(terms) {
+    const sites = [];
+    const titles = [];
+    for (const term of terms) (DOMAIN.test(term) ? sites : titles).push(term);
+    const summary = [];
+    if (sites.length) summary.push(`Sites: ${sites.join(', ')}`);
+    if (titles.length) summary.push(`Titles: ${titles.join(', ')}`);
+    return summary.join(' · ');
 }
 
 // Compile only what the user typed. The native group gets their chosen label,
