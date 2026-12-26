@@ -14,9 +14,10 @@ All notable changes to Neat Tab Sorter. The format follows [Keep a Changelog](ht
 ### Added
 
 - Enable **Remember opening times on this device** to use **Date opened**. Newest tabs come first, unknown dates last. Turning it off clears the times. Synced preferences cannot turn it on.
-- Turn on **Group tabs by activity** in Settings to group matching pages across sites into Travel, Shopping or Development when you sort. Undo reverses the last sort's additions without taking over handmade groups.
+- Turn on **Group tabs by activity** to group matching pages when you sort. Open **Categories** to see 24 built-in categories or add your own by site or title phrase. Your rules stay on this device. Chrome may sync the group names you choose.
+- Undo reverses the last sort's additions without taking over handmade groups.
 - Separate projects and topics across sites when grouping by activity. Neat looks for shared names or phrases in tab titles and uses numbered groups such as **Topic 1** so the names don't reveal what you're working on.
-- Group social tabs under **Social**, even if they're all on X. Settings and the toolbar tooltip now name the groups that got tabs.
+- Group social tabs under **Social**, even if they're all on X. Settings and the toolbar tooltip summarize the groups that got tabs.
 - Sort or undo directly in Settings. See when a preference was only saved, whether sorting will create Chrome groups, and why tabs stayed ungrouped.
 
 ### Fixed

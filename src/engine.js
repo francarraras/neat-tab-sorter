@@ -1,5 +1,5 @@
 // Applies sort plans to real windows, and remembers each window's previous order for undo.
-import { planActivityGroups } from './activities.js';
+import { activityClassifier, planActivityGroups } from './activities.js';
 import { loadOpenTimes } from './open-times.js';
 import { loadSettings } from './settings.js';
 import { planRestore, planSort } from './sort.js';
@@ -76,7 +76,11 @@ function stillOurs(groups, entry, unnamedId) {
 
 async function activityGrouper(windowId) {
     const key = activityKey(windowId);
-    const { [key]: history = { groups: [], placements: [] } } = await chrome.storage.session.get(key);
+    const [{ [key]: history = { groups: [], placements: [] } }, { customCategories }] = await Promise.all([
+        chrome.storage.session.get(key),
+        chrome.storage.local.get('customCategories'),
+    ]);
+    const classify = activityClassifier(customCategories);
     // Remember where each tab was placed: a tab moved by hand to another
     // topic must not become evidence for that topic on the next sort.
     const placed = new Map(history.placements);
@@ -96,12 +100,14 @@ async function activityGrouper(windowId) {
     async function regroup({ tabs, groups }) {
         if (!pending) {
             history.groups = history.groups.filter(entry => stillOurs(groups, entry));
-            const next = planActivityGroups(tabs, { existing: history.groups, placed, groups, counts }).find(match =>
+            const next = planActivityGroups(tabs, { existing: history.groups, placed, groups, counts, classify }).find(match =>
                 !undo.additions.some(entry => entry.title === match.title));
             if (!next) return 0;
 
-            const { title, color, tabIds } = next;
+            const { title, tabIds } = next;
             const target = history.groups.find(entry => entry.title === title);
+            // Editing the list can change a category's suggested color, not the live group's.
+            const color = target?.color ?? next.color;
             const id = await chrome.tabs.group(target
                 ? { tabIds, groupId: target.id }
                 : { tabIds, createProperties: { windowId } });

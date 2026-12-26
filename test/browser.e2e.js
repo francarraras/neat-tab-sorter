@@ -794,6 +794,84 @@ test('Settings: eight unrelated X tabs form one Social group, repeat is stable a
     }
 });
 
+test('Settings: categories stay local, override automatic matches and undo together after a repeat click', async () => {
+    const [settings, win] = await Promise.all([
+        context.waitForEvent('page'),
+        inExtension(() => chrome.windows.create({ url: chrome.runtime.getURL('options.html'), focused: false })),
+    ]);
+    try {
+        await settings.waitForURL(`chrome-extension://${extensionId}/options.html`);
+        const before = await inExtension(async ({ id, urls }) => {
+            for (const url of urls) await chrome.tabs.create({ windowId: id, url, active: false });
+            await loaded(id);
+            return snapshot(id);
+        }, { id: win.id, urls: [
+            url('garden', '/', 'Flights to Vienna'), url('a', '/', 'Flights to Lima'),
+            url('shop', '/', 'Best monitors'), url('code', '/', 'API reference'),
+            url('lab', '/', 'Weather forecast'), url('b', '/', 'Hotels in Lima'),
+            url('c', '/', 'Monitor reviews'), url('d', '/', 'Raised beds — API docs'),
+            url('e', '/', 'Pull requests'), url('f', '/', 'Weather forecast for Milan'),
+        ] });
+        const here = () => inExtension(id => snapshot(id), win.id);
+        const toggle = settings.locator('#categories > summary');
+        await toggle.click();
+        const name = settings.getByLabel('Category name', { exact: true });
+        const terms = settings.getByLabel('Sites or title phrases', { exact: true });
+        await name.fill('Plants');
+        await terms.fill('garden.localhost');
+        await settings.getByRole('button', { name: 'Add category' }).click();
+        await settings.getByRole('button', { name: 'Edit Plants' }).click();
+        await name.fill('Garden');
+        await terms.fill('garden.localhost, raised beds');
+        await settings.getByRole('button', { name: 'Save changes' }).click();
+        await inExtensionUntil(async () => (await chrome.storage.local.get('customCategories'))
+            .customCategories?.[0]?.title === 'Garden');
+        await settings.reload();
+        await toggle.click();
+        await settings.getByText('Garden', { exact: true }).waitFor();
+        assert.deepEqual(await here(), before);
+        assert.deepEqual(await inExtension(() => chrome.storage.sync.get(null)), {});
+
+        await toggle.click();
+        await settings.getByRole('checkbox', { name: 'Group tabs by activity' }).check();
+        const sort = settings.getByRole('button', { name: 'Sort and group this window' });
+        const result = settings.locator('#activity-result');
+        await sort.click();
+        await result.filter({ hasText: /and 2 more: grouped 10 tabs/ }).waitFor();
+        const grouped = await here();
+        const groups = await inExtension(id => chrome.tabGroups.query({ windowId: id }), win.id);
+        const members = Object.fromEntries(groups.map(group => [
+            group.title, titles(grouped.filter(tab => tab.groupId === group.id)).sort(),
+        ]));
+        assert.deepEqual(members, {
+            Garden: ['Flights to Vienna', 'Raised beds — API docs'],
+            Travel: ['Flights to Lima', 'Hotels in Lima'],
+            Shopping: ['Best monitors', 'Monitor reviews'],
+            Development: ['API reference', 'Pull requests'],
+            Weather: ['Weather forecast', 'Weather forecast for Milan'],
+        });
+        assert.doesNotMatch(JSON.stringify(await inExtension(() => chrome.storage.session.get(null))),
+            /raised beds|garden\\.localhost/i);
+        await sort.click();
+        await result.filter({ hasText: /Already grouped: .*and 2 more.*Already sorted/ }).waitFor();
+        assert.deepEqual(await here(), grouped);
+        await toggle.click();
+        await settings.getByRole('button', { name: 'Remove Garden' }).click();
+        await inExtensionUntil(async () => !(await chrome.storage.local.get('customCategories')).customCategories?.length);
+        assert.deepEqual(await here(), grouped);
+        await settings.getByRole('button', { name: 'Undo last sort' }).click();
+        await result.filter({ hasText: /Undone: ungrouped 10 tabs/ }).waitFor();
+        assert.deepEqual(await here(), before);
+        assert.deepEqual(await inExtension(() => chrome.storage.sync.get(null)), { groupByActivity: true });
+    } finally {
+        await inExtension(async id => {
+            await chrome.windows.remove(id);
+            await chrome.storage.sync.clear();
+            await chrome.storage.local.remove('customCategories');
+        }, win.id);
+    }
+});
+
 test('the settings page saves changes and disables custom-only settings', async () => {
     await page.goto(`chrome-extension://${extensionId}/options.html`);
     await inExtensionUntil(() => document.getElementById('sortBy')?.value === 'url');

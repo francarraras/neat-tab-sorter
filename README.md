@@ -50,9 +50,11 @@ Text sorts compare numbers naturally and ignore upper and lower case. Tab groups
 
 Settings save without moving tabs. **Sort this window** changes the order. Turn on **Group tabs by activity** and the button becomes **Sort and group this window**. The result explains what changed or why no new group formed. Common sign-in and error messages alone don't identify a project.
 
-Off by default. Neat looks for distinctive names or phrases in tab titles on different sites. For example, “North Star docs” and “North Star benchmarks” can go into **Topic 1**, while pages about coral reefs go into **Topic 2**. A page matching both stays loose. Matching runs locally. Neat numbers these groups instead of copying words from your tabs into names that Chrome may sync.
+Grouping is off by default. Open **Categories** under the checkbox to see all 24 built-ins or add your own. For instance, name a category **Garden** and enter `seed catalog, raised beds, garden.example`. A matching phrase in a title or a matching site (including its subdomains) is enough. Your categories take priority. A page matching two of yours stays loose. Editing or removing a rule doesn't change groups already in Chrome.
 
-For other tabs, Neat recognizes **Travel**, **Shopping**, **Development** and **Social**. A new group needs at least two clear matches. Two posts on X, for example, can start **Social** even if you have no other sites open. The result names the groups that got tabs. Pinned tabs, split views and existing group members are never pulled into another group.
+Neat recognizes specific sites and English title cues. **Email**, **Tasks** and **Calendar** can go into separate groups. So can **AI research**, **AI tools** and **AI billing**. A new group needs at least two clear matches. Two posts on X can start **Social** even on the same site. Pinned tabs, split views and existing group members are never pulled into another group.
+
+For other pages, including general development and social tabs, Neat looks for distinctive project names or phrases on different sites. “North Star docs” and “North Star benchmarks” can go into **Topic 1**, while pages about coral reefs go into **Topic 2**. Neat doesn't copy words from your tabs into group names. The rules you enter stay on this device, but Chrome may sync the resulting groups, including the names you choose.
 
 Later sorts can add a single match to a group Neat created in that window during this browser session. Neat won't take over a handmade group with the same name. Rename, recolor or share a group to manage it yourself. Tabs you take out stay out in that window for the session. **Undo last sort** reverses that sort's additions to groups Neat still manages and restores the previous tab order.
 
@@ -79,7 +81,7 @@ Every test run replays thousands of random windows, with pinned tabs, tab groups
   </tr>
   <tr>
     <td><img src="store/screenshot-4-settings.png" alt="The settings page"></td>
-    <td><img src="store/screenshot-5-result.png" alt="Settings reports two tabs grouped as Travel and one left ungrouped"></td>
+    <td><img src="store/screenshot-5-result.png" alt="Settings reports four tabs grouped into Travel and Weather, with one left ungrouped"></td>
   </tr>
 </table>
 

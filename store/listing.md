@@ -32,7 +32,9 @@ Choose an order
 Choose an order in Settings to save it, or right-click the icon to sort now and make that order the default. Choosing or syncing an order never enables either privacy setting. If Date opened syncs here while opening times are off, Neat uses URL instead.
 
 Keep your groups together
-Leave pinned tabs alone by default, keep split views together and choose whether to sort inside groups. Site order alone creates no groups. Turn on “Group tabs by activity” to bring related tabs together across sites. For example, flights and hotels can form a Travel group. A new group needs at least two clear matches.
+Leave pinned tabs alone by default, keep split views together and choose whether to sort inside groups. Site order alone creates no groups. Turn on “Group tabs by activity” to bring related tabs together across sites. A new group needs at least two clear matches.
+
+Open Categories to see 24 built-ins, from Travel to Design, or add your own by site or title phrase. Your rules take priority and stay on this device until you remove them or uninstall Neat. Chrome may sync the resulting groups, including your chosen names.
 
 One Undo per window
 Undo restores the previous order of remaining tabs and reverses the last sort’s additions to groups Neat still manages. Sorting again when nothing changes keeps that Undo. Closing the window clears its Undo. Restarting the browser or disabling, reloading or updating Neat clears all session records. Undo can’t reopen closed tabs.
@@ -57,9 +59,9 @@ Use these five **1280×800 screenshots** from `store/` in this order:
 2. `screenshot-3-menu.png` — find Undo last sort and the sort orders.
 3. `screenshot-2-groups.png` — existing groups keep their members.
 4. `screenshot-4-settings.png` — Settings.
-5. `screenshot-5-result.png` — actual Settings feedback after grouping two Travel tabs.
+5. `screenshot-5-result.png` — actual Settings feedback after grouping four tabs into Travel and Weather.
 
-`screenshot-5-settings-dark.png` is an alternate, not a sixth upload. The first three images are illustrations; the last two are captures of the extension.
+`screenshot-5-settings-dark.png` shows Categories in dark mode. It's an alternate, not a sixth upload. The first three images are illustrations; the last two are captures of the extension.
 
 | Field | File |
 | --- | --- |
@@ -90,7 +92,7 @@ Organize the open tabs in the current window on request. Neat sorts them by the 
   ```
 - **storage:**
   ```text
-  chrome.storage.local keeps the two consent choices on this device. chrome.storage.sync holds ordinary sorting preferences. chrome.storage.session holds window, tab and group IDs, order, placements and generated group labels and colors for Undo and grouping. Only after a separate opt-in does it also keep new tab IDs with observed opening times. Session records never sync.
+  chrome.storage.local keeps the two consent choices and any category names, sites and title phrases you enter on this device. chrome.storage.sync holds ordinary sorting preferences. chrome.storage.session holds window, tab and group IDs, order, placements and group labels and colors for Undo and grouping. Only after a separate opt-in does it also keep new tab IDs with observed opening times. Session records never sync.
   ```
 - **contextMenus:**
   ```text
