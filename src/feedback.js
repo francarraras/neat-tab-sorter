@@ -9,12 +9,15 @@ const timers = new Map(); // tab id -> timer that clears its badge
 function groupingResult({ regrouped, groupNames, groupCounts }) {
     if (!groupNames) return 'Tab groups are unavailable in this browser.';
     const { available, protectedTabs } = groupCounts;
+    const names = groupNames.length > 4
+        ? `${groupNames.slice(0, 3).join(', ')} and ${groupNames.length - 3} more`
+        : groupNames.join(', ');
     if (regrouped) {
         const loose = available ? ` ${tabs(available)} left ungrouped.` : '';
-        return `${groupNames.join(', ')}: grouped ${tabs(regrouped)} by activity.${loose}`;
+        return `${names}: grouped ${tabs(regrouped)} by activity.${loose}`;
     }
 
-    const already = groupNames.length ? `Already grouped: ${groupNames.join(', ')}.` : '';
+    const already = names ? `Already grouped: ${names}.` : '';
     if (already && !available) return already;
     let reason;
     if (!available) reason = 'No loose web tabs available to group.';

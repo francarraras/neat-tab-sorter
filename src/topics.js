@@ -33,7 +33,7 @@ const SCREEN_WORDS = new Set([...PROMPTS, ...`
 `.trim().split(/\s+/)]);
 
 function indexTitle(page, phrases, names) {
-    const title = page.title.normalize('NFKC').replace(/\b(?:https?:\/\/|www\.)\S+/gi, ' ').replace(/\btime[- ]out\b/gi, 'timeout');
+    const title = page.title.replace(/\btime[- ]out\b/gi, 'timeout');
     let previous;
     let phrase;
     for (const match of title.matchAll(/[\p{L}\p{M}\p{N}]+/gu)) {
@@ -82,14 +82,6 @@ export function topicSite(host) {
 
 const crossesSites = pages => pages.some(page => page.site !== pages[0].site);
 
-function distinctTopic(pages) {
-    if (!crossesSites(pages)) return false;
-    const activity = pages[0].activity;
-    // A destination or product alone doesn't replace Travel or Shopping.
-    if (activity?.title !== 'Travel' && activity?.title !== 'Shopping') return true;
-    return pages.some(page => page.activity !== activity);
-}
-
 function confirmsName({ signals }, pages) {
     if (!signals || pages.length < 2) return false;
     let headings = 0;
@@ -109,13 +101,13 @@ function findTopics(pages) {
     for (const page of pages) indexTitle(page, phrases, names);
     const candidates = [];
     for (const phrase of phrases.values()) {
-        if (!distinctTopic(phrase.pages)) continue;
+        if (!crossesSites(phrase.pages)) continue;
         for (const page of phrase.pages) page.hasPhrase = true;
         candidates.push(phrase);
     }
     for (const name of names.values()) {
         const { pages } = name;
-        if (!confirmsName(name, pages) || !distinctTopic(pages)) continue;
+        if (!confirmsName(name, pages) || !crossesSites(pages)) continue;
         // A broad word must not swallow a more specific phrase (e.g. two
         // projects mentioning JavaScript). It can subsume a subtask if the
         // project is independently established outside those phrase matches.
@@ -153,7 +145,7 @@ export function planTopics(pages, groups) {
     for (const topic of findTopics(pages)) {
         const members = topic.pages.filter(page => !page.claimed);
         // A discarded comparison can't supply the deciding vote for a weak name.
-        if (!distinctTopic(members) || (topic.signals && !confirmsName(topic, members))) continue;
+        if (!crossesSites(members) || (topic.signals && !confirmsName(topic, members))) continue;
         const loose = members.filter(page => !page.owner);
         if (!loose.length) continue;
         const anchors = members.filter(page => page.owner);

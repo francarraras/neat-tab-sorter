@@ -9,7 +9,7 @@ Neat makes no network requests and sends no tab data to the developer. It has no
 ## What Neat uses
 
 - **When you sort or undo**, Neat reads the current window’s tabs and groups from Chrome. It uses titles, URLs (including pending addresses) and the times tabs were last active to work out the order. It uses tab positions, pinned state, split views, group membership and group names to keep tabs together. Neat does not read page bodies or query your browsing history. It does not save page titles, URLs or last-used times in extension storage.
-- **If you enable Group tabs by activity**, Neat compares titles and sites on your device when you sort. It creates native Chrome groups with labels like “Topic 1” or “Travel”, not text copied from your tabs. It checks group names, colors and sharing status to recognize groups it still manages.
+- **If you enable Group tabs by activity**, Neat compares titles and sites on your device when you sort. It creates native Chrome groups with built-in labels like “Topic 1” or “Travel”, or the category names you choose. It never generates a name from your tab titles. It checks group names, colors and sharing status to recognize groups it still manages.
 - **Only if you enable Remember opening times on this device**, Neat watches for new tabs across windows, even between sorts and when you use another order. To avoid dating restored pages as new, it checks whether a new tab already has an address and whether another tab opened it. It records the tab ID and the time it observed the opening, not a list of pages you visit. It does not backfill dates for existing tabs. Tabs with unknown dates sort last under Date opened.
 
 ## What stays in memory
@@ -24,6 +24,7 @@ Restarting the browser or disabling, reloading or updating Neat clears all sessi
 ## What persists and what can sync
 
 - **Your two choices** are saved in `chrome.storage.local` in this browser profile until you change them or remove the extension. They survive a restart but never sync. Choosing a sort order, syncing preferences or installing an update does not grant consent.
+- **Your custom categories** (the names, domains and title phrases you enter) stay in `chrome.storage.local` until you remove them in Settings or uninstall Neat. Turning off grouping or local sorting stops matching without deleting your rules. The rules never sync. **Chrome may sync the names you choose** as part of native groups. Removing a rule does not remove those groups.
 - **Ordinary sorting preferences**, such as the default order and whether to group tabs by activity, are saved in `chrome.storage.sync`. Chrome can sync them through your Google account. Date opened is disabled in Settings and the toolbar menu while opening times are off. If Date opened is saved or synced here, Neat uses URL instead until you enable opening times.
 - **Native tab groups** belong to Chrome. Depending on your browser settings, Chrome may [save and sync groups and the tabs in them](https://support.google.com/chrome/answer/2391819?hl=en&co=GENIE.Platform%3DDesktop) through Google, including groups Neat creates. Clearing Neat’s memory does not clear Chrome’s copies. Manage saved groups and sync in Chrome.
 

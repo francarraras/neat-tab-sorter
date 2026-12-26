@@ -39,13 +39,52 @@
                 </div>
                 <label class="check">
                     <input type="checkbox" name="groupByActivity">
-                    <span><strong>Group tabs by activity</strong><small>Create Chrome groups for related tabs. Two posts on X can start Social. Chrome may sync groups.</small></span>
+                    <span><strong>Group tabs by activity</strong><small>When you sort, two or more related tabs can start a Chrome group. Chrome may sync group names.</small></span>
                 </label>
+                <details id="categories">
+                    <summary><strong>Categories</strong> <span id="category-count"></span> · Add your own</summary>
+                    <ul id="built-in-categories" aria-label="Built-in categories"></ul>
+                    <p class="hint" id="category-privacy">Your rules stay on this device until you remove them. Chrome may sync group names.</p>
+                    <fieldset id="category-controls" disabled>
+                        <form id="category-editor" aria-label="Category editor" autocomplete="off" spellcheck="false" novalidate>
+                            <div id="category-fields">
+                                <div class="field">
+                                    <label for="category-name">Category name</label>
+                                    <input id="category-name" type="text" maxlength="48" required placeholder="Garden" aria-describedby="category-privacy category-error">
+                                </div>
+                                <div class="field">
+                                    <label for="category-terms">Sites or title phrases</label>
+                                    <input id="category-terms" type="text" required placeholder="raised beds, garden.example" aria-describedby="category-hint category-error">
+                                </div>
+                            </div>
+                            <p class="hint" id="category-hint">Commas mean “or”. Sites include subdomains. Titles match whole words, ignoring case. Quote dotted titles like "Next.js". Your rules come first. If two match, the tab stays ungrouped.</p>
+                            <div class="category-actions">
+                                <button type="submit" class="button" id="category-save" aria-describedby="category-apply">Add category</button>
+                                <button type="button" class="button" id="category-cancel" hidden>Cancel</button>
+                                <span class="hint" id="category-apply">Saving never moves tabs. To apply, sort with <strong>Group tabs by activity</strong> turned on.</span>
+                            </div>
+                            <p class="hint" id="category-error" role="alert"></p>
+                            <p class="hint" id="category-result" role="status"></p>
+                        </form>
+                        <fieldset id="category-rows">
+                            <ul id="custom-categories" aria-label="Your categories"></ul>
+                        </fieldset>
+                    </fieldset>
+                    <template id="category-row">
+                        <li>
+                            <div><strong dir="auto"></strong><p class="hint" dir="auto"></p></div>
+                            <div class="category-actions">
+                                <button type="button" class="button" data-edit>Edit</button>
+                                <button type="button" class="button" data-remove>Remove</button>
+                            </div>
+                        </li>
+                    </template>
+                </details>
                 <div id="window-actions">
                     <button type="button" class="button" id="sort-now">Sort this window</button>
                     <button type="button" class="button" id="undo-now">Undo last sort</button>
                 </div>
-                <p class="hint" id="activity-result" role="status">Settings save automatically. Tabs move only when you sort.</p>
+                <p class="hint" id="activity-result" role="status">Sorting preferences save automatically. Tabs move only when you sort.</p>
             </section>
 
             <section class="card">
@@ -114,7 +153,7 @@
 
         <section class="card">
             <h2>Before you sort</h2>
-            <p id="disclosure">When you ask it to sort, Neat uses this window’s tab titles, addresses, last-used times and group names on this device. It keeps IDs, tab order and group details in memory for Undo and grouping. Nothing goes to the developer. Chrome may sync preferences and native groups.</p>
+            <p id="disclosure">When you ask it to sort, Neat uses this window’s tab titles, addresses, last-used times and group names on this device. It keeps IDs, tab order and group details in memory for Undo and grouping. Custom rules stay on this device until you remove them. Nothing goes to the developer. Chrome may sync preferences and native groups.</p>
             <label class="check">
                 <input type="checkbox" id="allowSorting" aria-describedby="disclosure" disabled>
                 <span><strong>Allow local sorting on this device</strong><small>Turning this off clears Undo, group history and opening times without moving tabs. Opening times require a separate choice.</small></span>

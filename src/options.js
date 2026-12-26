@@ -1,4 +1,5 @@
 import { loadSettings, setAccess } from './settings.js';
+import { setupCategoryEditor } from './category-editor.js';
 
 const SORT_BY_HINTS = {
     title: 'Alphabetical by page title. Unread counters like "(3)" are ignored.',
@@ -44,10 +45,18 @@ function showStatus(message) {
     statusTimer = setTimeout(() => status.classList.remove('visible'), 1600);
 }
 
+// Don't let a fast click sort with the previous preferences or categories.
+function setSaving(started) {
+    saving += started ? 1 : -1;
+    sortNow.disabled = undoNow.disabled = saving > 0;
+}
+
+setupCategoryEditor(setSaving);
+
 form.addEventListener('change', async ({ target }) => {
-    // Don't let a fast click run the previous sort order while the write is pending.
-    saving++;
-    sortNow.disabled = undoNow.disabled = true;
+    // The unnamed category fields submit explicitly to local storage.
+    if (!target.name) return;
+    setSaving(true);
     updateControls();
     try {
         if (target.name === 'rememberOpenTimes') {
@@ -67,7 +76,7 @@ form.addEventListener('change', async ({ target }) => {
         render(await loadSettings());
     } finally {
         target.disabled = false;
-        sortNow.disabled = undoNow.disabled = --saving > 0;
+        setSaving(false);
     }
 });
 
@@ -92,9 +101,11 @@ undoNow.addEventListener('click', () => run('undo-this-window', 'Restoring…'))
 // Also reflects changes made from the toolbar icon's menu, or synced from another computer.
 chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.allowSorting) {
-        result.textContent = 'Settings save automatically. Tabs move only when you sort.';
+        result.textContent = 'Sorting preferences save automatically. Tabs move only when you sort.';
     }
-    if (area === 'sync' || area === 'local') loadSettings().then(render);
+    if (area === 'sync' || (area === 'local' && (changes.allowSorting || changes.rememberOpenTimes))) {
+        loadSettings().then(render);
+    }
 });
 
 loadSettings().then(settings => {

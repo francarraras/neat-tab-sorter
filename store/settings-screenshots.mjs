@@ -32,23 +32,28 @@ try {
     for (const [colorScheme, file] of [['light', 'screenshot-4-settings.png'], ['dark', 'screenshot-5-settings-dark.png']]) {
         await page.emulateMedia({ colorScheme });
         await page.goto(`chrome-extension://${extensionId}/options.html`);
-        await page.addStyleTag({ content: 'body { zoom: 1.1 }' });
         await page.locator('[name="groupByActivity"]:checked').waitFor();
+        if (colorScheme === 'dark') {
+            await page.locator('summary').filter({ hasText: 'Categories' }).click();
+        } else {
+            await page.addStyleTag({ content: 'body { zoom: 1.1 }' });
+        }
         await page.screenshot({ path: path.join(root, 'store', file) });
         console.log(`Rendered store/${file}`);
     }
-    const titles = ['Flights to Oslo', 'Hotels in Oslo', 'Reading list'];
+    await page.locator('#categories > summary').click();
+    const titles = ['Flights to Oslo', 'Weather forecast', 'Hotels in Oslo', 'Weather forecast for Oslo', 'Reading list'];
     await context.route('https://*.test/**', route => {
         const id = Number(new URL(route.request().url()).pathname.slice(1));
         return route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>${titles[id]}</title>` });
     });
-    for (const [index, host] of ['airline', 'rooms', 'books'].entries()) {
+    for (const [index, host] of ['airline', 'weather', 'rooms', 'forecast', 'books'].entries()) {
         const tab = await context.newPage();
         await tab.goto(`https://${host}.test/${index}`);
     }
     await page.bringToFront();
     await page.getByRole('button', { name: 'Sort and group this window' }).click();
-    await page.locator('#activity-result').filter({ hasText: /Travel: grouped 2 tabs.*1 tab left ungrouped/ }).waitFor();
+    await page.locator('#activity-result').filter({ hasText: /Travel, Weather: grouped 4 tabs.*1 tab left ungrouped/ }).waitFor();
     await page.screenshot({ path: path.join(root, 'store/screenshot-5-result.png') });
     console.log('Rendered store/screenshot-5-result.png');
 } finally {
